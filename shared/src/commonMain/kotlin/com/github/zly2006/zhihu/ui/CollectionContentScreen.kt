@@ -20,6 +20,7 @@ package com.github.zly2006.zhihu.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -203,6 +204,7 @@ internal fun CollectionContentBody(
     listState: LazyListState = rememberLazyListState(),
     tagPrefix: String,
     displayItems: List<FeedDisplayItem> = viewModel.displayItems,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val navigator = LocalNavigator.current
     val sharedData = koinInject<ArticleAnswerSwitchState>()
@@ -223,6 +225,7 @@ internal fun CollectionContentBody(
         isEnd = { viewModel.isEnd },
         listState = listState,
         modifier = modifier.testTag("${tagPrefix}_list"),
+        contentPadding = contentPadding,
         footer = ProgressIndicatorFooter,
         loadFailed = viewModel.errorMessage != null,
         onRetry = { viewModel.retry(environment) },

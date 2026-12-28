@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -202,11 +203,12 @@ fun CollectionBrowseScreen(
         cachedScrollToTopTrigger = scrollToTopTrigger
     }
 
-    Scaffold(
+    MainTopBarLayout(
+        containerColor = MaterialTheme.colorScheme.surface,
         modifier = Modifier
             .fillMaxSize()
-            .padding(contentPadding),
-        topBar = {
+            .padding(bottom = contentPadding.calculateBottomPadding()),
+        header = {
             TopAppBar(
                 title = {
                     Text(
@@ -305,15 +307,16 @@ fun CollectionBrowseScreen(
                         )
                     }
                 },
+                windowInsets = WindowInsets(0, 0, 0, 0),
             )
         },
-    ) { innerPadding ->
+    ) { headerHeight ->
         when {
             collections.isEmpty() && (useLocalCollections || collectionsViewModel.isEnd) -> {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding),
+                        .padding(top = headerHeight),
                     contentAlignment = Alignment.Center,
                 ) {
                     EmptyState(
@@ -328,7 +331,7 @@ fun CollectionBrowseScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding),
+                        .padding(top = headerHeight),
                     contentAlignment = Alignment.Center,
                 ) {
                     AppLoadingIndicator(modifier = Modifier.testTag(COLLECTION_BROWSE_LOADING_COLLECTIONS_TAG))
@@ -350,12 +353,12 @@ fun CollectionBrowseScreen(
                     },
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
                         .testTag(COLLECTION_BROWSE_PULL_TO_REFRESH_TAG),
+                    indicatorPadding = PaddingValues(top = headerHeight),
                 ) {
                     if (contentViewModel.allData.isEmpty() && contentViewModel.isEnd) {
                         Box(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().padding(top = headerHeight),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -372,6 +375,7 @@ fun CollectionBrowseScreen(
                             listState = listState,
                             tagPrefix = "collection_browse",
                             displayItems = orderedDisplayItems,
+                            contentPadding = PaddingValues(top = headerHeight),
                         )
                     }
                     if (randomMode) {

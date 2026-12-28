@@ -100,6 +100,7 @@ import com.github.zly2006.zhihu.platform.SettingsStore
 import com.github.zly2006.zhihu.platform.isAnswerSwipeSupported
 import com.github.zly2006.zhihu.platform.isInAppBrowserSupported
 import com.github.zly2006.zhihu.platform.isLegacyWebViewSupported
+import com.github.zly2006.zhihu.platform.isLiteVariant
 import com.github.zly2006.zhihu.platform.isPageTurnSupported
 import com.github.zly2006.zhihu.platform.isTopLevelBackToLauncherSupported
 import com.github.zly2006.zhihu.platform.platformBottomBarItemLimit
@@ -1469,9 +1470,17 @@ fun AppearanceSettingsScreen(
 
                 val autoHideBottomBar = remember { mutableStateOf(settings.getBoolean("autoHideBottomBar", false)) }
                 SettingItemWithSwitch(
-                    title = { Text("滚动时自动隐藏底部导航栏") },
+                    title = { Text(if (isLiteVariant) "滚动时自动隐藏顶部和底部导航栏" else "滚动时自动隐藏底部导航栏") },
                     icon = { Icon(AppIcons.VisibilityOff, contentDescription = null) },
-                    description = { Text("上划时隐藏底部导航栏，下划时重新显示。") },
+                    description = {
+                        Text(
+                            if (isLiteVariant) {
+                                "列表页上划时一起隐藏顶部栏和底部导航栏，下划时重新显示。"
+                            } else {
+                                "上划时隐藏底部导航栏，下划时重新显示。"
+                            },
+                        )
+                    },
                     checked = autoHideBottomBar.value,
                     onCheckedChange = {
                         autoHideBottomBar.value = it

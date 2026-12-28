@@ -20,6 +20,7 @@ package com.github.zly2006.zhihu.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,6 +30,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -144,11 +146,12 @@ fun OnlineHistoryScreen(
         showClearHistoryDialog = false
     }
 
-    Scaffold(
+    MainTopBarLayout(
+        containerColor = MaterialTheme.colorScheme.surface,
         modifier = Modifier
             .fillMaxSize()
             .padding(bottom = innerPadding.calculateBottomPadding()),
-        topBar = {
+        header = {
             TopAppBar(
                 title = { Text("历史记录") },
                 actions = {
@@ -187,99 +190,105 @@ fun OnlineHistoryScreen(
                         }
                     }
                 },
+                windowInsets = WindowInsets(0, 0, 0, 0),
             )
         },
-    ) { innerPadding ->
-        if (showClearHistoryDialog) {
-            AlertDialog(
-                onDismissRequest = { showClearHistoryDialog = false },
-                icon = { Icon(AppIcons.DeleteSweep, contentDescription = null) },
-                title = { Text("确认清除历史记录") },
-                text = { Text("此操作会清除当前账号的在线和本地的全部历史记录。") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        showClearHistoryDialog = false
-                        coroutineScope.launch {
-                            history.clear()
-                            suspendRunCatching {
-                                if ("d_c0" in paginationEnvironment.authenticatedCookies()) {
-                                    paginationEnvironment.deleteOnlineHistory(emptyList(), clear = true)
-                                }
-                            }.onSuccess {
-                                userMessages.showShortMessage("已清除所有历史记录")
-                            }.onFailure {
-                                userMessages.showShortMessage("在线历史记录清除失败：${it.message}")
-                            }
-                            // 重新加载而不是只清空本地列表：历史超过一页时只清空列表不会到底，“还没有浏览记录”不会出现。
-                            viewModel.refresh(paginationEnvironment)
-                        }
-                    }) {
-                        Text("确认")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showClearHistoryDialog = false }) {
-                        Text("我再想想")
-                    }
-                },
-            )
-        }
-        if (!account.login) {
-            Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                EmptyState(
-                    icon = AppIcons.Login,
-                    title = "登录后查看浏览历史",
-                    action = EmptyStateAction("登录", AppIcons.Login, onClick = ::requestLoginNavigation),
-                )
-            }
-            return@Scaffold
-        }
-        FeedPullToRefresh(viewModel, paginationEnvironment, padding = innerPadding) {
-            PaginatedList(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .pageTurnViewportWithGuide(pageTurnTarget)
-                    .testTag("online_history_list"),
-                items = viewModel.displayItems,
-                listState = listState,
-                onLoadMore = { viewModel.loadMore(paginationEnvironment) },
-                isEnd = { viewModel.isEnd },
-                key = { item -> item.stableKey },
-                footer = ProgressIndicatorFooter,
-                loadFailed = viewModel.errorMessage != null,
-                onRetry = { viewModel.retry(paginationEnvironment) },
-                loadFailureMessage = viewModel.apiError?.message,
-                loadFailureDescription = viewModel.errorMessage.takeIf { viewModel.apiError == null },
-                onLogin = (::requestLoginNavigation).takeIf { viewModel.apiError?.needLogin == true },
-                emptyContent = {
-                    EmptyState(AppIcons.History, "还没有浏览记录", Modifier.fillMaxWidth())
-                },
-                centerStatusWhenEmpty = true,
-            ) { item ->
-                FeedCard(
-                    item,
-                    readingQueueSourceId = readingQueueSourceId.takeIf { isActive },
-                    menuItems = { dismissMenu ->
-                        DropdownMenuItem(
-                            text = { Text("删除该条历史记录") },
-                            leadingIcon = { Icon(AppIcons.Delete, contentDescription = null) },
-                            onClick = {
-                                dismissMenu()
-                                coroutineScope.launch {
-                                    try {
-                                        viewModel.deleteItem(paginationEnvironment, item)
-                                        userMessages.showShortMessage("已删除")
-                                    } catch (error: CancellationException) {
-                                        throw error
-                                    } catch (_: Exception) {
-                                        userMessages.showShortMessage("操作失败")
+    ) { headerHeight ->
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        ) { _ ->
+            if (showClearHistoryDialog) {
+                AlertDialog(
+                    onDismissRequest = { showClearHistoryDialog = false },
+                    icon = { Icon(AppIcons.DeleteSweep, contentDescription = null) },
+                    title = { Text("确认清除历史记录") },
+                    text = { Text("此操作会清除当前账号的在线和本地的全部历史记录。") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showClearHistoryDialog = false
+                            coroutineScope.launch {
+                                history.clear()
+                                suspendRunCatching {
+                                    if ("d_c0" in paginationEnvironment.authenticatedCookies()) {
+                                        paginationEnvironment.deleteOnlineHistory(emptyList(), clear = true)
                                     }
+                                }.onSuccess {
+                                    userMessages.showShortMessage("已清除所有历史记录")
+                                }.onFailure {
+                                    userMessages.showShortMessage("在线历史记录清除失败：${it.message}")
                                 }
-                            },
-                        )
+                                // 重新加载而不是只清空本地列表：历史超过一页时只清空列表不会到底，“还没有浏览记录”不会出现。
+                                viewModel.refresh(paginationEnvironment)
+                            }
+                        }) {
+                            Text("确认")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showClearHistoryDialog = false }) {
+                            Text("我再想想")
+                        }
                     },
                 )
+            }
+            if (!account.login) {
+                Box(Modifier.fillMaxSize().padding(top = headerHeight), contentAlignment = Alignment.Center) {
+                    EmptyState(
+                        icon = AppIcons.Login,
+                        title = "登录后查看浏览历史",
+                        action = EmptyStateAction("登录", AppIcons.Login, onClick = ::requestLoginNavigation),
+                    )
+                }
+                return@Scaffold
+            }
+            FeedPullToRefresh(viewModel, paginationEnvironment, padding = PaddingValues(top = headerHeight)) {
+                PaginatedList(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pageTurnViewportWithGuide(pageTurnTarget)
+                        .testTag("online_history_list"),
+                    items = viewModel.displayItems,
+                    listState = listState,
+                    contentPadding = PaddingValues(top = headerHeight),
+                    onLoadMore = { viewModel.loadMore(paginationEnvironment) },
+                    isEnd = { viewModel.isEnd },
+                    key = { item -> item.stableKey },
+                    footer = ProgressIndicatorFooter,
+                    loadFailed = viewModel.errorMessage != null,
+                    onRetry = { viewModel.retry(paginationEnvironment) },
+                    loadFailureMessage = viewModel.apiError?.message,
+                    loadFailureDescription = viewModel.errorMessage.takeIf { viewModel.apiError == null },
+                    onLogin = (::requestLoginNavigation).takeIf { viewModel.apiError?.needLogin == true },
+                    emptyContent = {
+                        EmptyState(AppIcons.History, "还没有浏览记录", Modifier.fillMaxWidth())
+                    },
+                    centerStatusWhenEmpty = true,
+                ) { item ->
+                    FeedCard(
+                        item,
+                        readingQueueSourceId = readingQueueSourceId.takeIf { isActive },
+                        menuItems = { dismissMenu ->
+                            DropdownMenuItem(
+                                text = { Text("删除该条历史记录") },
+                                leadingIcon = { Icon(AppIcons.Delete, contentDescription = null) },
+                                onClick = {
+                                    dismissMenu()
+                                    coroutineScope.launch {
+                                        try {
+                                            viewModel.deleteItem(paginationEnvironment, item)
+                                            userMessages.showShortMessage("已删除")
+                                        } catch (error: CancellationException) {
+                                            throw error
+                                        } catch (_: Exception) {
+                                            userMessages.showShortMessage("操作失败")
+                                        }
+                                    }
+                                },
+                            )
+                        },
+                    )
+                }
             }
         }
     }

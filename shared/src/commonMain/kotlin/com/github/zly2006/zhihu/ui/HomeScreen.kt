@@ -482,390 +482,379 @@ fun HomeScreen(
             (!account.login || account.hasRequiredCookie),
     )
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(
-            snackbarHost = {
-                SnackbarHost(
-                    hostState = snackbarHostState,
+    val homeTopBar: @Composable () -> Unit = {
+        if (showTopActions || creationEntryPosition == CreationEntryPosition.Top) {
+            if (duo3HomeAccount) {
+                Row(
                     modifier = Modifier
-                        .padding(bottom = innerPadding.calculateBottomPadding() + readingPlayerOverlayPadding)
-                        .onSizeChanged { snackbarHeight = with(density) { it.height.toDp() } }
-                        .testTag(HOME_FEEDBACK_SNACKBAR_TAG),
-                )
-            },
-            modifier = if (duo3HomeAccount) {
-                Modifier
-                    .fillMaxSize()
-                    .blur(createMenuBlurRadius)
-            } else {
-                // master旧版需要pad掉状态栏
-                Modifier
-                    .fillMaxSize()
-                    .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
-                    .blur(createMenuBlurRadius)
-            },
-            topBar = {
-                if (!showTopActions && creationEntryPosition != CreationEntryPosition.Top) {
-                    return@Scaffold
+                        .testTag(HOME_TOP_ACTIONS_TAG)
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(16.dp, 8.dp, 16.dp, 0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(64.dp)
+                            .testTag(HOME_SEARCH_BUTTON_TAG),
+                        shape = RoundedCornerShape(32.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        onClick = {
+                            navigator.onNavigate(
+                                Search(query = ""),
+                            )
+                        },
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(start = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                AppIcons.Search,
+                                contentDescription = "搜索",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = "搜索",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f),
+                            )
+
+                            IconButton(
+                                onClick = { showAccountBottomSheet = true },
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .testTag(HOME_ACCOUNT_BUTTON_TAG),
+                            ) {
+                                Box(Modifier.padding(12.dp)) {
+                                    BadgedBox(
+                                        badge = {
+                                            if (showUnreadBadge && unreadCount > 0) {
+                                                Badge { }
+                                            }
+                                        },
+                                    ) {
+                                        val avatarUrl = account.avatarUrl
+                                        if (avatarUrl != null) {
+                                            AsyncImage(
+                                                model = avatarUrl,
+                                                contentDescription = "账号",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .size(40.dp)
+                                                    .border(
+                                                        0.5.dp,
+                                                        MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
+                                                        CircleShape,
+                                                    ).clip(CircleShape),
+                                            )
+                                        } else {
+                                            Icon(
+                                                AppIcons.AccountCircle,
+                                                contentDescription = "账号",
+                                                tint = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.size(40.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (creationEntryPosition == CreationEntryPosition.Top) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        HomeNotificationButton(showUnreadBadge, unreadCount) { navigator.onNavigate(Notification) }
+                        CreationTopBarButton(isActive)
+                    }
                 }
-                if (duo3HomeAccount) {
-                    Box {
+            } else {
+                Surface(shadowElevation = 4.dp) {
+                    Row(
+                        modifier = Modifier
+                            .testTag(HOME_TOP_ACTIONS_TAG)
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Surface(
                             modifier = Modifier
-                                .height(
-                                    WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp + 32.dp,
-                                ).fillMaxWidth(),
-                        ) { }
-                        Row(
-                            modifier = Modifier
-                                .testTag(HOME_TOP_ACTIONS_TAG)
-                                .fillMaxWidth()
-                                .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
-                                .padding(16.dp, 8.dp, 16.dp, 0.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                                .weight(1f)
+                                .height(36.dp)
+                                .testTag(HOME_SEARCH_BUTTON_TAG),
+                            shape = RoundedCornerShape(24.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            onClick = {
+                                navigator.onNavigate(
+                                    Search(query = ""),
+                                )
+                            },
                         ) {
-                            Surface(
+                            Row(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(64.dp)
-                                    .testTag(HOME_SEARCH_BUTTON_TAG),
-                                shape = RoundedCornerShape(32.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                onClick = {
-                                    navigator.onNavigate(
-                                        Search(query = ""),
-                                    )
-                                },
+                                    .fillMaxSize()
+                                    .padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(start = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        AppIcons.Search,
-                                        contentDescription = "搜索",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Text(
-                                        text = "搜索",
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        modifier = Modifier.weight(1f),
-                                    )
-
-                                    IconButton(
-                                        onClick = { showAccountBottomSheet = true },
-                                        modifier = Modifier
-                                            .size(64.dp)
-                                            .testTag(HOME_ACCOUNT_BUTTON_TAG),
-                                    ) {
-                                        Box(Modifier.padding(12.dp)) {
-                                            BadgedBox(
-                                                badge = {
-                                                    if (showUnreadBadge && unreadCount > 0) {
-                                                        Badge { }
-                                                    }
-                                                },
-                                            ) {
-                                                val avatarUrl = account.avatarUrl
-                                                if (avatarUrl != null) {
-                                                    AsyncImage(
-                                                        model = avatarUrl,
-                                                        contentDescription = "账号",
-                                                        contentScale = ContentScale.Crop,
-                                                        modifier = Modifier
-                                                            .size(40.dp)
-                                                            .border(
-                                                                0.5.dp,
-                                                                MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
-                                                                CircleShape,
-                                                            ).clip(CircleShape),
-                                                    )
-                                                } else {
-                                                    Icon(
-                                                        AppIcons.AccountCircle,
-                                                        contentDescription = "账号",
-                                                        tint = MaterialTheme.colorScheme.onSurface,
-                                                        modifier = Modifier.size(40.dp),
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if (creationEntryPosition == CreationEntryPosition.Top) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                HomeNotificationButton(showUnreadBadge, unreadCount) { navigator.onNavigate(Notification) }
-                                CreationTopBarButton(isActive)
+                                Icon(
+                                    AppIcons.Search,
+                                    contentDescription = "搜索",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = "搜索内容",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
                             }
                         }
-                    }
-                } else {
-                    Surface(shadowElevation = 4.dp) {
-                        Row(
-                            modifier = Modifier
-                                .testTag(HOME_TOP_ACTIONS_TAG)
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(36.dp)
-                                    .testTag(HOME_SEARCH_BUTTON_TAG),
-                                shape = RoundedCornerShape(24.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                onClick = {
-                                    navigator.onNavigate(
-                                        Search(query = ""),
-                                    )
-                                },
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        AppIcons.Search,
-                                        contentDescription = "搜索",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Text(
-                                        text = "搜索内容",
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            HomeNotificationButton(showUnreadBadge, unreadCount) { navigator.onNavigate(Notification) }
-                            if (creationEntryPosition == CreationEntryPosition.Top) {
-                                CreationTopBarButton(isActive)
-                            }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        HomeNotificationButton(showUnreadBadge, unreadCount) { navigator.onNavigate(Notification) }
+                        if (creationEntryPosition == CreationEntryPosition.Top) {
+                            CreationTopBarButton(isActive)
                         }
                     }
-                }
-            },
-        ) { scaffoldPadding ->
-            if (duo3HomeAccount && showAccountBottomSheet) {
-                MyModalBottomSheet(
-                    onDismissRequest = { showAccountBottomSheet = false },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ) {
-                    AccountSettingScreen(
-                        innerPadding = PaddingValues(0.dp),
-                        unreadCount = unreadCount,
-                        showUnreadBadge = showUnreadBadge,
-                        onDismissRequest = { showAccountBottomSheet = false },
-                    )
                 }
             }
+        }
+    }
 
-            FeedPullToRefresh(viewModel, PaddingValues(top = scaffoldPadding.calculateTopPadding())) {
-                PaginatedList(
-                    items = displayItems,
-                    listState = listState,
-                    modifier = Modifier
-                        .pageTurnViewportWithGuide(pageTurnTarget)
-                        .testTag(HOME_FEED_LIST_TAG),
-                    contentPadding = PaddingValues(
-                        top = scaffoldPadding.calculateTopPadding() + 8.dp,
-                        bottom = innerPadding.calculateBottomPadding() + readingPlayerOverlayPadding,
-                    ),
-                    onLoadMore = { viewModel.loadMore(paginationEnvironment) },
-                    footer = { listState ->
-                        val errorMessage = viewModel.errorMessage
-                        if (errorMessage != null && !viewModel.isLoading && displayItems.isEmpty()) {
-                            EmptyState(
-                                icon = AppIcons.Error,
-                                title = "加载失败",
-                                description = errorMessage,
-                                modifier = Modifier.fillMaxWidth(),
-                                action = EmptyStateAction("重试", AppIcons.Refresh) { viewModel.refresh(paginationEnvironment) },
-                            )
-                        } else if (notInterestedKeys != null && !viewModel.isLoading && displayItems.isEmpty() && viewModel.displayItems.isNotEmpty()) {
-                            EmptyState(
-                                icon = AppIcons.Refresh,
-                                title = "暂无推荐内容",
-                                description = "当前内容已被过滤，刷新试试。",
-                                modifier = Modifier.fillMaxWidth(),
-                                action = EmptyStateAction("刷新", AppIcons.Refresh) { viewModel.refresh(paginationEnvironment) },
-                            )
-                        } else {
-                            ProgressIndicatorFooter(listState)
-                        }
-                    },
-                    key = { item -> item.stableKey },
-                    topContent = {
-                        item {
-                            val availableUpdate = updateAnnouncement
+    Box(modifier = Modifier.fillMaxSize()) {
+        MainTopBarLayout(
+            containerColor = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxSize().blur(createMenuBlurRadius),
+            header = homeTopBar,
+        ) { headerHeight ->
+            Scaffold(
+                snackbarHost = {
+                    SnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = Modifier
+                            .padding(bottom = innerPadding.calculateBottomPadding() + readingPlayerOverlayPadding)
+                            .onSizeChanged { snackbarHeight = with(density) { it.height.toDp() } }
+                            .testTag(HOME_FEEDBACK_SNACKBAR_TAG),
+                    )
+                },
+                modifier = Modifier.fillMaxSize(),
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            ) { scaffoldPadding ->
+                if (duo3HomeAccount && showAccountBottomSheet) {
+                    MyModalBottomSheet(
+                        onDismissRequest = { showAccountBottomSheet = false },
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ) {
+                        AccountSettingScreen(
+                            innerPadding = PaddingValues(0.dp),
+                            unreadCount = unreadCount,
+                            showUnreadBadge = showUnreadBadge,
+                            onDismissRequest = { showAccountBottomSheet = false },
+                        )
+                    }
+                }
 
-                            AnnouncementCard(
-                                visible = availableUpdate != null && dismissedUpdateVersionCode != availableUpdate.versionCode,
-                                title = "发现新版本：${availableUpdate?.displayVersion}",
-                                leadingIcon = { Icon(AppIcons.ArrowCircleUp, contentDescription = null) },
-                                accept = { Text("查看更新") },
-                                onAccept = {
-                                    navigator.onNavigate(Account.SystemAndUpdateSettings())
-                                },
-                                dismiss = { Text("以后") },
-                                onDismiss = {
-                                    dismissedUpdateVersionCode = availableUpdate?.versionCode
-                                },
-                                colors = AnnouncementCardDefaults.colorsImportant(),
-                            )
-                        }
-                    },
-                ) { item ->
-                    FeedCard(
-                        item,
-                        readingQueueSourceId = readingQueueSourceId,
-                        thumbnailUrl = when (val target = item.feed?.target) {
-                            is Feed.AnswerTarget -> target.thumbnail
-                            else -> null
+                FeedPullToRefresh(viewModel, PaddingValues(top = headerHeight)) {
+                    PaginatedList(
+                        items = displayItems,
+                        listState = listState,
+                        modifier = Modifier
+                            .pageTurnViewportWithGuide(pageTurnTarget)
+                            .testTag(HOME_FEED_LIST_TAG),
+                        contentPadding = PaddingValues(
+                            top = headerHeight + 8.dp,
+                            bottom = innerPadding.calculateBottomPadding() + readingPlayerOverlayPadding,
+                        ),
+                        onLoadMore = { viewModel.loadMore(paginationEnvironment) },
+                        footer = { listState ->
+                            val errorMessage = viewModel.errorMessage
+                            if (errorMessage != null && !viewModel.isLoading && displayItems.isEmpty()) {
+                                EmptyState(
+                                    icon = AppIcons.Error,
+                                    title = "加载失败",
+                                    description = errorMessage,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    action = EmptyStateAction("重试", AppIcons.Refresh) { viewModel.refresh(paginationEnvironment) },
+                                )
+                            } else if (notInterestedKeys != null && !viewModel.isLoading && displayItems.isEmpty() && viewModel.displayItems.isNotEmpty()) {
+                                EmptyState(
+                                    icon = AppIcons.Refresh,
+                                    title = "暂无推荐内容",
+                                    description = "当前内容已被过滤，刷新试试。",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    action = EmptyStateAction("刷新", AppIcons.Refresh) { viewModel.refresh(paginationEnvironment) },
+                                )
+                            } else {
+                                ProgressIndicatorFooter(listState)
+                            }
                         },
-                        menuItems = { dismissMenu ->
-                            val contentKey = item.notInterestedContentKey()
-                            if (contentKey != null) {
-                                DropdownMenuItem(
-                                    text = { Text("不感兴趣") },
-                                    leadingIcon = { Icon(AppIcons.VisibilityOff, contentDescription = null) },
-                                    modifier = Modifier.testTag(HOME_NOT_INTERESTED_MENU_TAG),
-                                    onClick = {
-                                        dismissMenu()
-                                        coroutineScope.launch {
-                                            try {
-                                                notInterestedDao.insert(NotInterestedContent(contentKey))
-                                                snackbarHostState.currentSnackbarData?.dismiss()
-                                                val result = snackbarHostState.showSnackbar(
-                                                    message = "将不再推荐这条内容",
-                                                    actionLabel = "撤销",
-                                                    withDismissAction = true,
-                                                )
-                                                if (result == SnackbarResult.ActionPerformed) notInterestedDao.delete(contentKey)
-                                            } catch (e: CancellationException) {
-                                                throw e
-                                            } catch (e: Exception) {
-                                                userMessages.showShortMessage("更新不感兴趣记录失败，请重试")
+                        key = { item -> item.stableKey },
+                        topContent = {
+                            item {
+                                val availableUpdate = updateAnnouncement
+
+                                AnnouncementCard(
+                                    visible = availableUpdate != null && dismissedUpdateVersionCode != availableUpdate.versionCode,
+                                    title = "发现新版本：${availableUpdate?.displayVersion}",
+                                    leadingIcon = { Icon(AppIcons.ArrowCircleUp, contentDescription = null) },
+                                    accept = { Text("查看更新") },
+                                    onAccept = {
+                                        navigator.onNavigate(Account.SystemAndUpdateSettings())
+                                    },
+                                    dismiss = { Text("以后") },
+                                    onDismiss = {
+                                        dismissedUpdateVersionCode = availableUpdate?.versionCode
+                                    },
+                                    colors = AnnouncementCardDefaults.colorsImportant(),
+                                )
+                            }
+                        },
+                    ) { item ->
+                        FeedCard(
+                            item,
+                            readingQueueSourceId = readingQueueSourceId,
+                            thumbnailUrl = when (val target = item.feed?.target) {
+                                is Feed.AnswerTarget -> target.thumbnail
+                                else -> null
+                            },
+                            menuItems = { dismissMenu ->
+                                val contentKey = item.notInterestedContentKey()
+                                if (contentKey != null) {
+                                    DropdownMenuItem(
+                                        text = { Text("不感兴趣") },
+                                        leadingIcon = { Icon(AppIcons.VisibilityOff, contentDescription = null) },
+                                        modifier = Modifier.testTag(HOME_NOT_INTERESTED_MENU_TAG),
+                                        onClick = {
+                                            dismissMenu()
+                                            coroutineScope.launch {
+                                                try {
+                                                    notInterestedDao.insert(NotInterestedContent(contentKey))
+                                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                                    val result = snackbarHostState.showSnackbar(
+                                                        message = "将不再推荐这条内容",
+                                                        actionLabel = "撤销",
+                                                        withDismissAction = true,
+                                                    )
+                                                    if (result == SnackbarResult.ActionPerformed) notInterestedDao.delete(contentKey)
+                                                } catch (e: CancellationException) {
+                                                    throw e
+                                                } catch (e: Exception) {
+                                                    userMessages.showShortMessage("更新不感兴趣记录失败，请重试")
+                                                }
                                             }
-                                        }
-                                    },
-                                )
-                            }
-                            if (feedKeywordExtractionAvailable) {
+                                        },
+                                    )
+                                }
+                                if (feedKeywordExtractionAvailable) {
+                                    DropdownMenuItem(
+                                        text = { Text("按关键词屏蔽") },
+                                        leadingIcon = { Icon(AppIcons.MatchWord, contentDescription = null) },
+                                        onClick = {
+                                            dismissMenu()
+                                            viewModel.handleBlockByKeywords(paginationEnvironment, userMessages, item) { (_, contentInfo) ->
+                                                feedToBlockByKeywords = contentInfo.first to contentInfo.second
+                                                showBlockByKeywordsDialog = true
+                                            }
+                                        },
+                                    )
+                                }
                                 DropdownMenuItem(
-                                    text = { Text("按关键词屏蔽") },
-                                    leadingIcon = { Icon(AppIcons.MatchWord, contentDescription = null) },
-                                    onClick = {
-                                        dismissMenu()
-                                        viewModel.handleBlockByKeywords(paginationEnvironment, userMessages, item) { (_, contentInfo) ->
-                                            feedToBlockByKeywords = contentInfo.first to contentInfo.second
-                                            showBlockByKeywordsDialog = true
-                                        }
-                                    },
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text("屏蔽用户") },
-                                leadingIcon = { Icon(AppIcons.PersonOff, contentDescription = null) },
-                                onClick = {
-                                    dismissMenu()
-                                    viewModel.handleBlockUser(paginationEnvironment, userMessages, item) { authorInfo ->
-                                        feedAuthorBlockRequest = FeedAuthorBlockRequest(
-                                            type = FeedAuthorBlockType.CONTENT_AUTHOR,
-                                            userId = authorInfo.first,
-                                            userName = authorInfo.second,
-                                        )
-                                    }
-                                },
-                            )
-                            val canBlockQuestionAuthor = when (item.feed?.target) {
-                                is Feed.AnswerTarget, is Feed.QuestionTarget -> true
-                                else -> item.raw is DataHolder.Answer || item.raw is DataHolder.Question
-                            }
-                            if (canBlockQuestionAuthor) {
-                                DropdownMenuItem(
-                                    text = { Text("屏蔽提问者") },
+                                    text = { Text("屏蔽用户") },
                                     leadingIcon = { Icon(AppIcons.PersonOff, contentDescription = null) },
                                     onClick = {
                                         dismissMenu()
-                                        viewModel.handleBlockQuestionAuthor(paginationEnvironment, userMessages, item) { authorInfo ->
+                                        viewModel.handleBlockUser(paginationEnvironment, userMessages, item) { authorInfo ->
                                             feedAuthorBlockRequest = FeedAuthorBlockRequest(
-                                                type = FeedAuthorBlockType.QUESTION_AUTHOR,
+                                                type = FeedAuthorBlockType.CONTENT_AUTHOR,
                                                 userId = authorInfo.first,
                                                 userName = authorInfo.second,
                                             )
                                         }
                                     },
                                 )
-                            }
-                            val topics = when (val raw = item.raw) {
-                                is DataHolder.Answer -> raw.question.topics
-                                is DataHolder.Question -> raw.topics
-                                is DataHolder.Article -> raw.topics ?: emptyList()
-                                is DataHolder.Pin -> raw.topics ?: emptyList()
-                                else -> emptyList()
-                            }
-                            topics.forEach { topic ->
-                                DropdownMenuItem(
-                                    text = { Text("屏蔽「${topic.name}」") },
-                                    leadingIcon = { Icon(AppIcons.Tag, contentDescription = null) },
-                                    onClick = {
-                                        dismissMenu()
-                                        viewModel.handleBlockTopic(userMessages, topic.id, topic.name)
-                                    },
-                                )
-                            }
-                        },
-                    ) { clickedItem, destination ->
-                        val feed = clickedItem.feed
-                        if (feed != null) {
-//                            DataHolder.putFeed(feed)
-                            (viewModel as? HomeFeedInteractionViewModel)
-                                ?.onUiContentClick(paginationEnvironment, feed, clickedItem)
-                        } else {
-                            localHomeViewModel?.onLocalItemOpened(clickedItem)
-                        }
-                        if (destination != null) {
-                            navigator.onNavigate(destination)
-                        }
-                    }
-                }
-
-                // 创作菜单展开时隐藏可拖动按钮；收起时让出 48dp 创作按钮和间距。
-                if (showRefreshFab && !showCreateMenu) {
-                    val fabAvoidance = readingPlayerOverlayPadding + snackbarAvoidance + if (creationEntryPosition == CreationEntryPosition.Floating) 64.dp else 0.dp
-                    if (isDebuggable) {
-                        DraggableRefreshButton(
-                            onClick = {
-                                val data = Json.encodeToString(viewModel.debugData)
-                                clipboard("data", data)
-                                userMessages.showShortMessage("已复制调试数据")
+                                val canBlockQuestionAuthor = when (item.feed?.target) {
+                                    is Feed.AnswerTarget, is Feed.QuestionTarget -> true
+                                    else -> item.raw is DataHolder.Answer || item.raw is DataHolder.Question
+                                }
+                                if (canBlockQuestionAuthor) {
+                                    DropdownMenuItem(
+                                        text = { Text("屏蔽提问者") },
+                                        leadingIcon = { Icon(AppIcons.PersonOff, contentDescription = null) },
+                                        onClick = {
+                                            dismissMenu()
+                                            viewModel.handleBlockQuestionAuthor(paginationEnvironment, userMessages, item) { authorInfo ->
+                                                feedAuthorBlockRequest = FeedAuthorBlockRequest(
+                                                    type = FeedAuthorBlockType.QUESTION_AUTHOR,
+                                                    userId = authorInfo.first,
+                                                    userName = authorInfo.second,
+                                                )
+                                            }
+                                        },
+                                    )
+                                }
+                                val topics = when (val raw = item.raw) {
+                                    is DataHolder.Answer -> raw.question.topics
+                                    is DataHolder.Question -> raw.topics
+                                    is DataHolder.Article -> raw.topics ?: emptyList()
+                                    is DataHolder.Pin -> raw.topics ?: emptyList()
+                                    else -> emptyList()
+                                }
+                                topics.forEach { topic ->
+                                    DropdownMenuItem(
+                                        text = { Text("屏蔽「${topic.name}」") },
+                                        leadingIcon = { Icon(AppIcons.Tag, contentDescription = null) },
+                                        onClick = {
+                                            dismissMenu()
+                                            viewModel.handleBlockTopic(userMessages, topic.id, topic.name)
+                                        },
+                                    )
+                                }
                             },
-                            preferenceName = "copyAll",
-                            bottomAvoidance = fabAvoidance,
-                            initiallyOnLeft = true,
-                        ) {
-                            Icon(AppIcons.CopyAll, contentDescription = "复制")
+                        ) { clickedItem, destination ->
+                            val feed = clickedItem.feed
+                            if (feed != null) {
+//                            DataHolder.putFeed(feed)
+                                (viewModel as? HomeFeedInteractionViewModel)
+                                    ?.onUiContentClick(paginationEnvironment, feed, clickedItem)
+                            } else {
+                                localHomeViewModel?.onLocalItemOpened(clickedItem)
+                            }
+                            if (destination != null) {
+                                navigator.onNavigate(destination)
+                            }
                         }
                     }
-                    DraggableRefreshButton(
-                        modifier = Modifier.testTag(HOME_REFRESH_BUTTON_TAG),
-                        bottomAvoidance = fabAvoidance,
-                        onClick = { viewModel.refresh(paginationEnvironment) },
-                    ) {
-                        if (viewModel.isLoading) {
-                            AppLoadingIndicator(modifier = Modifier.size(30.dp))
-                        } else {
-                            Icon(AppIcons.Refresh, contentDescription = "刷新")
+
+                    // 创作菜单展开时隐藏可拖动按钮；收起时让出 48dp 创作按钮和间距。
+                    if (showRefreshFab && !showCreateMenu) {
+                        val fabAvoidance = readingPlayerOverlayPadding + snackbarAvoidance + if (creationEntryPosition == CreationEntryPosition.Floating) 64.dp else 0.dp
+                        if (isDebuggable) {
+                            DraggableRefreshButton(
+                                onClick = {
+                                    val data = Json.encodeToString(viewModel.debugData)
+                                    clipboard("data", data)
+                                    userMessages.showShortMessage("已复制调试数据")
+                                },
+                                preferenceName = "copyAll",
+                                bottomAvoidance = fabAvoidance,
+                                initiallyOnLeft = true,
+                            ) {
+                                Icon(AppIcons.CopyAll, contentDescription = "复制")
+                            }
+                        }
+                        DraggableRefreshButton(
+                            modifier = Modifier.testTag(HOME_REFRESH_BUTTON_TAG),
+                            bottomAvoidance = fabAvoidance,
+                            onClick = { viewModel.refresh(paginationEnvironment) },
+                        ) {
+                            if (viewModel.isLoading) {
+                                AppLoadingIndicator(modifier = Modifier.size(30.dp))
+                            } else {
+                                Icon(AppIcons.Refresh, contentDescription = "刷新")
+                            }
                         }
                     }
                 }

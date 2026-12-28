@@ -28,7 +28,7 @@ public final class com/github/zly2006/zhihu/glass/LiquidGlassTab {
 }
 
 public final class com/github/zly2006/zhihu/glass/LiquidGlassTabBarKt {
-	public static final fun LiquidGlassTabBar (Ljava/util/List;ILcom/github/zly2006/zhihu/glass/GlassBackdrop;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun LiquidGlassTabBar (Ljava/util/List;ILcom/github/zly2006/zhihu/glass/GlassBackdrop;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/github/zly2006/zhihu/glass/LiquidGlass_jvmKt {

@@ -65,6 +65,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -180,44 +181,49 @@ private fun FollowScreenContent(
         viewModel.selectedTabIndex = pagerState.currentPage
     }
 
-    Column(modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())) {
-        FollowTabRow(
-            pagerState = pagerState,
-            selectedTabIndex = pagerState.currentPage,
-            onTabSelected = { index ->
-                viewModel.selectedTabIndex = index
-                coroutineScope.launch {
-                    pagerState.animateScrollToPage(index, animationSpec = settleMotion)
+    MainTopBarLayout(
+        containerColor = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxSize(),
+        header = {
+            FollowTabRow(
+                pagerState = pagerState,
+                selectedTabIndex = pagerState.currentPage,
+                onTabSelected = { index ->
+                    viewModel.selectedTabIndex = index
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(index, animationSpec = settleMotion)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+    ) { headerHeight ->
+        Column(modifier = Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(
+                        rememberNestedHorizontalPagerConnection(
+                            parentState = parentPagerState,
+                            childState = pagerState,
+                        ),
+                    ).testTag(FOLLOW_SCREEN_PAGER_TAG),
+                pageNestedScrollConnection = NoOpPagerNestedScrollConnection,
+            ) { page ->
+                when (page) {
+                    0 -> FollowRecommendScreen(
+                        scrollToTopTrigger = scrollToTopTrigger,
+                        isActive = isFollowPageTurnTargetActive(isActive, pagerState.currentPage, 0),
+                        topContentPadding = headerHeight,
+                    )
+
+                    1 -> FollowDynamicScreen(
+                        scrollToTopTrigger = scrollToTopTrigger,
+                        isActive = isFollowPageTurnTargetActive(isActive, pagerState.currentPage, 1),
+                        topContentPadding = headerHeight,
+                    )
                 }
-            },
-            modifier = Modifier
-                .padding(
-                    top = innerPadding.calculateTopPadding(),
-                ),
-        )
-
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(
-                    rememberNestedHorizontalPagerConnection(
-                        parentState = parentPagerState,
-                        childState = pagerState,
-                    ),
-                ).testTag(FOLLOW_SCREEN_PAGER_TAG),
-            pageNestedScrollConnection = NoOpPagerNestedScrollConnection,
-        ) { page ->
-            when (page) {
-                0 -> FollowRecommendScreen(
-                    scrollToTopTrigger = scrollToTopTrigger,
-                    isActive = isFollowPageTurnTargetActive(isActive, pagerState.currentPage, 0),
-                )
-
-                1 -> FollowDynamicScreen(
-                    scrollToTopTrigger = scrollToTopTrigger,
-                    isActive = isFollowPageTurnTargetActive(isActive, pagerState.currentPage, 1),
-                )
             }
         }
     }
@@ -363,6 +369,7 @@ fun FollowingUsersRow() {
 fun FollowRecommendScreen(
     scrollToTopTrigger: Int = 0,
     isActive: Boolean = true,
+    topContentPadding: Dp = 0.dp,
 ) {
     val settings = koinInject<SettingsStore>()
     val viewModel: FollowRecommendViewModel = viewModel { FollowRecommendViewModel(settings) }
@@ -422,6 +429,7 @@ fun FollowRecommendScreen(
                 modifier = Modifier
                     .pageTurnViewportWithGuide(pageTurnTarget)
                     .testTag(FOLLOW_RECOMMEND_LIST_TAG),
+                contentPadding = PaddingValues(top = topContentPadding),
                 topContent = {
                     item {
                         FollowingUsersRow()
@@ -532,6 +540,7 @@ fun FollowRecommendScreen(
 fun FollowDynamicScreen(
     scrollToTopTrigger: Int = 0,
     isActive: Boolean = true,
+    topContentPadding: Dp = 0.dp,
 ) {
     val settings = koinInject<SettingsStore>()
     val viewModel: FollowViewModel = viewModel { FollowViewModel(settings) }
@@ -591,6 +600,7 @@ fun FollowDynamicScreen(
                 modifier = Modifier
                     .pageTurnViewportWithGuide(pageTurnTarget)
                     .testTag(FOLLOW_DYNAMIC_LIST_TAG),
+                contentPadding = PaddingValues(top = topContentPadding),
                 onLoadMore = { viewModel.loadMore(environment) },
                 topContent = {
                     item {

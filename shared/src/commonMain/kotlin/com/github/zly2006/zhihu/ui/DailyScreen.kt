@@ -23,6 +23,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -269,10 +270,10 @@ fun DailyScreen(
     }
 
     // 分段列表项是 surface 色，放在 surfaceContainer 底色上才能看出分组，与设置页一致。
-    Scaffold(
-        modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()),
+    MainTopBarLayout(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        topBar = {
+        modifier = Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding()),
+        header = {
             TopAppBar(
                 title = {
                     Text(
@@ -292,22 +293,23 @@ fun DailyScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                windowInsets = WindowInsets(0, 0, 0, 0),
             )
         },
-    ) { scaffoldPadding ->
+    ) { headerHeight ->
         // 已有内容时刷新保留列表，只显示下拉指示器；没有内容时只显示页面中央的加载指示器。
         AppPullToRefreshBox(
             isRefreshing = viewModel.isLoading && viewModel.sections.isNotEmpty(),
             onRefresh = doRefresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = scaffoldPadding.calculateTopPadding()),
+            modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = headerHeight),
         ) {
             when {
                 viewModel.isLoading && viewModel.sections.isEmpty() -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .padding(top = headerHeight)
                             .testTag(DAILY_SCREEN_LOADING_TAG),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -320,6 +322,7 @@ fun DailyScreen(
                     Box(
                         Modifier
                             .fillMaxSize()
+                            .padding(top = headerHeight)
                             .verticalScroll(rememberScrollState()),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -349,7 +352,7 @@ fun DailyScreen(
                             .fillMaxSize()
                             .pageTurnViewportWithGuide(pageTurnTarget)
                             .testTag(DAILY_SCREEN_LIST_TAG),
-                        contentPadding = PaddingValues(bottom = 16.dp),
+                        contentPadding = PaddingValues(top = headerHeight, bottom = 16.dp),
                     ) {
                         val topStories = viewModel.topStories
                         if (topStories.isNotEmpty()) {
@@ -496,6 +499,7 @@ fun DailyScreen(
                 LinearProgressIndicator(
                     Modifier
                         .fillMaxWidth()
+                        .padding(top = headerHeight)
                         .align(Alignment.TopCenter)
                         .testTag(DAILY_SCREEN_OPENING_STORY_TAG),
                 )

@@ -160,6 +160,7 @@ import com.github.zly2006.zhihu.navigation.WritePin
 import com.github.zly2006.zhihu.navigation.loginNavigationRequestFlow
 import com.github.zly2006.zhihu.platform.PlatformBackHandler
 import com.github.zly2006.zhihu.platform.SettingsStore
+import com.github.zly2006.zhihu.platform.isLiteVariant
 import com.github.zly2006.zhihu.platform.isTopLevelBackToLauncherSupported
 import com.github.zly2006.zhihu.platform.platformName
 import com.github.zly2006.zhihu.reading.CompactReadingPlayerButton
@@ -464,19 +465,34 @@ fun ZhihuMain(
     }
 
     var scrollToTopTrigger by remember { mutableIntStateOf(0) }
-    // 滚动时自动隐藏底部导航栏
+    // 滚动时自动隐藏导航栏：Lite 由顶栏和底栏共享一份状态，其他平台保持只隐藏底栏的原有逻辑。
     var isBottomBarVisible by remember { mutableStateOf(true) }
-    val bottomBarScrollConnection = remember {
+    val liteAutoHideEnabled = isLiteVariant && autoHideBottomBar
+    val mainChromeState = remember(density) {
+        MainChromeState(
+            hideThresholdPx = with(density) { 28.dp.toPx() },
+            showThresholdPx = with(density) { 12.dp.toPx() },
+        )
+    }
+    LaunchedEffect(liteAutoHideEnabled) {
+        if (!liteAutoHideEnabled) mainChromeState.reveal()
+    }
+    val bottomBarScrollConnection = remember(mainChromeState, liteAutoHideEnabled) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                when {
-                    available.y < -3f -> isBottomBarVisible = false
-                    available.y > 3f -> isBottomBarVisible = true
+                if (isLiteVariant) {
+                    if (liteAutoHideEnabled) mainChromeState.onScroll(available.y)
+                } else {
+                    when {
+                        available.y < -3f -> isBottomBarVisible = false
+                        available.y > 3f -> isBottomBarVisible = true
+                    }
                 }
                 return Offset.Zero
             }
         }
     }
+    val resolvedBottomBarVisible = if (isLiteVariant) !mainChromeState.isCollapsed else isBottomBarVisible
 
     val bottomBarItems = selectedBottomBarItemKeys.mapNotNull { key ->
         allBottomBarItems.firstOrNull { it.destination.name == key }
@@ -513,6 +529,13 @@ fun ZhihuMain(
 
     var currentMainTabDestination by remember { mutableStateOf(startDestination) }
     val isAccountSurface = currentMainTabDestination == Account
+    // Lite 切换一级页面或离开主壳时恢复顶栏和底栏，避免带着上一页的隐藏状态进入新页面。
+    LaunchedEffect(currentMainTabDestination) {
+        if (isLiteVariant) mainChromeState.reveal()
+    }
+    LaunchedEffect(navEntry) {
+        if (isLiteVariant) mainChromeState.reveal()
+    }
 
     PlatformBackHandler(enabled = navEntry != null && navController.previousBackStackEntry != null && !showMainNavigation && !showDetailPane) {
         navController.popBackStack()
@@ -677,8 +700,12 @@ fun ZhihuMain(
     var navigationRailWidth by remember { mutableStateOf(0.dp) }
     val contentWidth = if (showNavigationRail) containerWidth - navigationRailWidth else containerWidth
     val currentBottomDestination = mainTabPages.getOrNull(mainPagerState.targetPage)?.bottomDestination
-    var showBottomCreateMenu by remember(creationEntryPosition, navEntry, currentBottomDestination, isBottomBarVisible) { mutableStateOf(false) }
+    var showBottomCreateMenu by remember(creationEntryPosition, navEntry, currentBottomDestination, resolvedBottomBarVisible) { mutableStateOf(false) }
     val showBottomCreateEntry = creationEntryPosition == CreationEntryPosition.Bottom
+    val selectedBottomBarIndex = bottomBarItems.indexOfFirst { item ->
+        currentBottomDestination?.let { it::class == item.destination::class } == true
+    }
+    val bottomBarVisible = showMainNavigation && (!autoHideBottomBar || resolvedBottomBarVisible)
 
     fun onTopLevelItemClick(destination: TopLevelDestination, selected: Boolean) {
         isReadingPlayerExpandedByUser = false
@@ -733,6 +760,17 @@ fun ZhihuMain(
             } else {
                 contentWidth
             }
+            val compactCapsuleItemCount = (bottomBarItems.size + if (showBottomCreateEntry) 1 else 0).coerceAtLeast(1)
+            val compactCapsuleWidth = capsuleNavigationWidth(listPaneWidth - 32.dp, compactCapsuleItemCount)
+            val compactCapsuleMenuOffset = DpOffset(
+                x = (
+                    (listPaneWidth - compactCapsuleWidth) / 2 +
+                        4.dp +
+                        ((compactCapsuleWidth - 8.dp) / compactCapsuleItemCount.toFloat()) *
+                        (bottomBarItems.size / 2 + 0.5f)
+                ) - 84.dp,
+                y = 0.dp,
+            )
             val listPaneModifier = if (showListDetail) {
                 Modifier.width(listPaneWidth).fillMaxHeight().align(Alignment.CenterStart)
             } else {
@@ -760,16 +798,13 @@ fun ZhihuMain(
                                 // 页面切换时重置底部导航栏可见状态
                                 LaunchedEffect(navEntry) { isBottomBarVisible = true }
                                 AnimatedVisibility(
-                                    visible = showMainNavigation && (!autoHideBottomBar || isBottomBarVisible),
+                                    visible = bottomBarVisible,
                                     modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height },
                                     enter = slideInVertically(motion.slowSpatialSpec()) { it },
                                     exit = slideOutVertically(motion.slowSpatialSpec()) { it },
                                 ) {
                                     Box {
                                         if (glassBackdrop != null) {
-                                            val selectedIndex = bottomBarItems.indexOfFirst { item ->
-                                                currentBottomDestination?.let { it::class == item.destination::class } == true
-                                            }
                                             LiquidGlassTabBar(
                                                 tabs = bottomBarItems
                                                     .mapIndexed { index, item ->
@@ -779,7 +814,7 @@ fun ZhihuMain(
                                                             icon = { selected ->
                                                                 Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null)
                                                             },
-                                                            onClick = { onTopLevelItemClick(item.destination, index == selectedIndex) },
+                                                            onClick = { onTopLevelItemClick(item.destination, index == selectedBottomBarIndex) },
                                                         )
                                                     }.toMutableList()
                                                     .apply {
@@ -796,8 +831,44 @@ fun ZhihuMain(
                                                             )
                                                         }
                                                     },
-                                                selectedIndex = selectedIndex + if (showBottomCreateEntry && selectedIndex >= bottomBarItems.size / 2) 1 else 0,
+                                                selectedIndex = selectedBottomBarIndex +
+                                                    if (showBottomCreateEntry && selectedBottomBarIndex >= bottomBarItems.size / 2) 1 else 0,
                                                 backdrop = glassBackdrop,
+                                                compact = isLiteVariant,
+                                            )
+                                        } else if (isLiteVariant) {
+                                            CapsuleNavigationBar(
+                                                items = buildList {
+                                                    bottomBarItems.forEachIndexed { index, item ->
+                                                        if (showBottomCreateEntry && index == bottomBarItems.size / 2) {
+                                                            add(
+                                                                CapsuleNavigationItem(
+                                                                    label = "发布",
+                                                                    testTag = MAIN_CREATE_NAV_BUTTON_TAG,
+                                                                    icon = AppIcons.Add,
+                                                                    onClick = { showBottomCreateMenu = true },
+                                                                    isNavigation = false,
+                                                                ),
+                                                            )
+                                                        }
+                                                        add(
+                                                            CapsuleNavigationItem(
+                                                                label = item.label,
+                                                                testTag = "nav_tab_${item.destination.name.lowercase()}",
+                                                                icon = item.icon,
+                                                                selectedIcon = item.selectedIcon,
+                                                                onClick = {
+                                                                    onTopLevelItemClick(
+                                                                        item.destination,
+                                                                        index == selectedBottomBarIndex,
+                                                                    )
+                                                                },
+                                                            ),
+                                                        )
+                                                    }
+                                                },
+                                                selectedIndex = selectedBottomBarIndex +
+                                                    if (showBottomCreateEntry && selectedBottomBarIndex >= bottomBarItems.size / 2) 1 else 0,
                                             )
                                         } else {
                                             ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -834,10 +905,15 @@ fun ZhihuMain(
                                             expanded = showBottomCreateMenu,
                                             onDismiss = { showBottomCreateMenu = false },
                                             onNavigate = navigate,
-                                            offset = DpOffset(
-                                                x = listPaneWidth / (bottomBarItems.size + 1) * (bottomBarItems.size / 2),
-                                                y = 0.dp,
-                                            ),
+                                            offset = if (isLiteVariant) {
+                                                compactCapsuleMenuOffset
+                                            } else {
+                                                DpOffset(
+                                                    x = listPaneWidth / (bottomBarItems.size + 1) * (bottomBarItems.size / 2),
+                                                    y = 0.dp,
+                                                )
+                                            },
+                                            modifier = if (isLiteVariant) Modifier.width(168.dp) else Modifier,
                                         )
                                     }
                                 }
@@ -915,6 +991,7 @@ fun ZhihuMain(
                                         collectionDirectBrowseEnabled = collectionDirectBrowseEnabled,
                                         showHomeTopActions = showHomeTopActions,
                                         creationEntryPosition = if (!showMainNavigationBar && showBottomCreateEntry) CreationEntryPosition.Top else creationEntryPosition,
+                                        mainChromeState = if (liteAutoHideEnabled && !useNavigationRail) mainChromeState else null,
                                     )
                                 }
                                 composable<Login> {
@@ -1110,7 +1187,7 @@ fun ZhihuMain(
                     .padding(
                         start = if (showListDetail && showDetailPane) listPaneWidth + LIST_DETAIL_DIVIDER_WIDTH else 0.dp,
                         bottom = 16.dp + if (
-                            !showDetailPane && showMainNavigation && showMainNavigationBar && !useNavigationRail && (!autoHideBottomBar || isBottomBarVisible)
+                            !showDetailPane && showMainNavigation && showMainNavigationBar && !useNavigationRail && (!autoHideBottomBar || resolvedBottomBarVisible)
                         ) {
                             // 底栏的样式（Material 底栏或悬浮的液态玻璃底栏）决定了它的高度，按实测结果避让。
                             maxOf(bottomPadding, with(density) { bottomBarHeightPx.toDp() })
@@ -1200,58 +1277,61 @@ private fun MainTabsPager(
     collectionDirectBrowseEnabled: Boolean,
     showHomeTopActions: Boolean,
     creationEntryPosition: CreationEntryPosition,
+    mainChromeState: MainChromeState?,
 ) {
-    HorizontalPager(
-        state = pagerState,
-        modifier = Modifier.fillMaxSize(),
-        pageNestedScrollConnection = NoOpPagerNestedScrollConnection,
-    ) { pageIndex ->
-        val page = pages.getOrNull(pageIndex) ?: return@HorizontalPager
-        when (page) {
-            MainTabPage.HomePage -> HomeScreen(
-                scrollToTopTrigger = scrollToTopTrigger,
-                innerPadding = innerPadding,
-                showTopActions = showHomeTopActions,
-                isActive = pagerState.currentPage == pageIndex,
-                creationEntryPosition = creationEntryPosition,
-            )
+    CompositionLocalProvider(LocalMainChromeState provides mainChromeState) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            pageNestedScrollConnection = NoOpPagerNestedScrollConnection,
+        ) { pageIndex ->
+            val page = pages.getOrNull(pageIndex) ?: return@HorizontalPager
+            when (page) {
+                MainTabPage.HomePage -> HomeScreen(
+                    scrollToTopTrigger = scrollToTopTrigger,
+                    innerPadding = innerPadding,
+                    showTopActions = showHomeTopActions,
+                    isActive = pagerState.currentPage == pageIndex,
+                    creationEntryPosition = creationEntryPosition,
+                )
 
-            MainTabPage.FollowPage -> FollowScreen(
-                scrollToTopTrigger = scrollToTopTrigger,
-                innerPadding = innerPadding,
-                parentPagerState = pagerState,
-                isActive = pagerState.currentPage == pageIndex,
-            )
+                MainTabPage.FollowPage -> FollowScreen(
+                    scrollToTopTrigger = scrollToTopTrigger,
+                    innerPadding = innerPadding,
+                    parentPagerState = pagerState,
+                    isActive = pagerState.currentPage == pageIndex,
+                )
 
-            MainTabPage.HotListPage -> HotListScreen(
-                innerPadding = innerPadding,
-                scrollToTopTrigger = scrollToTopTrigger,
-                isActive = pagerState.currentPage == pageIndex,
-            )
+                MainTabPage.HotListPage -> HotListScreen(
+                    innerPadding = innerPadding,
+                    scrollToTopTrigger = scrollToTopTrigger,
+                    isActive = pagerState.currentPage == pageIndex,
+                )
 
-            MainTabPage.DailyPage -> DailyScreen(
-                scrollToTopTrigger = scrollToTopTrigger,
-                isActive = pagerState.currentPage == pageIndex,
-                innerPadding = innerPadding,
-            )
+                MainTabPage.DailyPage -> DailyScreen(
+                    scrollToTopTrigger = scrollToTopTrigger,
+                    isActive = pagerState.currentPage == pageIndex,
+                    innerPadding = innerPadding,
+                )
 
-            MainTabPage.OnlineHistoryPage -> OnlineHistoryScreen(
-                scrollToTopTrigger = scrollToTopTrigger,
-                isActive = pagerState.currentPage == pageIndex,
-                innerPadding = innerPadding,
-            )
+                MainTabPage.OnlineHistoryPage -> OnlineHistoryScreen(
+                    scrollToTopTrigger = scrollToTopTrigger,
+                    isActive = pagerState.currentPage == pageIndex,
+                    innerPadding = innerPadding,
+                )
 
-            MainTabPage.MyCollectionsPage -> MyCollectionsTopLevelPage(
-                scrollToTopTrigger = scrollToTopTrigger,
-                innerPadding = innerPadding,
-                collectionDirectBrowseEnabled = collectionDirectBrowseEnabled,
-                isActive = pagerState.currentPage == pageIndex,
-            )
+                MainTabPage.MyCollectionsPage -> MyCollectionsTopLevelPage(
+                    scrollToTopTrigger = scrollToTopTrigger,
+                    innerPadding = innerPadding,
+                    collectionDirectBrowseEnabled = collectionDirectBrowseEnabled,
+                    isActive = pagerState.currentPage == pageIndex,
+                )
 
-            MainTabPage.AccountPage -> AccountSettingScreen(
-                innerPadding = innerPadding,
-                isActive = pagerState.currentPage == pageIndex,
-            )
+                MainTabPage.AccountPage -> AccountSettingScreen(
+                    innerPadding = innerPadding,
+                    isActive = pagerState.currentPage == pageIndex,
+                )
+            }
         }
     }
 }

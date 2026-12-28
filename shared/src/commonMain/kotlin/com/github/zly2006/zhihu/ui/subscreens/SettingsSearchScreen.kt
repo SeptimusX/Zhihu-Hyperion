@@ -61,6 +61,7 @@ import com.github.zly2006.zhihu.platform.ENABLE_SEGMENT_ACTION_SHEET_PREFERENCE_
 import com.github.zly2006.zhihu.platform.MACOS_QUIT_ON_WINDOW_CLOSE_PREFERENCE_KEY
 import com.github.zly2006.zhihu.platform.SettingsStore
 import com.github.zly2006.zhihu.platform.isAnswerSwipeSupported
+import com.github.zly2006.zhihu.platform.isLiteVariant
 import com.github.zly2006.zhihu.platform.isPageTurnSupported
 import com.github.zly2006.zhihu.platform.isTopLevelBackToLauncherSupported
 import com.github.zly2006.zhihu.platform.platformName
@@ -214,7 +215,7 @@ private val settingsSearchEntries = buildList {
         appearanceEntry(
             "appearance.bottomBar",
             "底部导航栏",
-            "启动页、底栏显示页面和底栏行为。",
+            if (isLiteVariant) "启动页、胶囊底栏显示页面和顶栏/底栏自动隐藏行为。" else "启动页、底栏显示页面和底栏行为。",
             APPEARANCE_SETTINGS_BOTTOM_BAR_SECTION_KEY,
             listOf(
                 "启动默认页面",

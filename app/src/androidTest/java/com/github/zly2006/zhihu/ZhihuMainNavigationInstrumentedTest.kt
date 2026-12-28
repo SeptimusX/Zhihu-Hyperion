@@ -88,7 +88,9 @@ import com.github.zly2006.zhihu.test.resetAppPreferences
 import com.github.zly2006.zhihu.test.setZhihuMainContent
 import com.github.zly2006.zhihu.theme.ZhihuTheme
 import com.github.zly2006.zhihu.ui.AndroidZhihuMain
+import com.github.zly2006.zhihu.ui.CAPSULE_NAV_BAR_TAG
 import com.github.zly2006.zhihu.ui.FOLLOW_SCREEN_PAGER_TAG
+import com.github.zly2006.zhihu.ui.HOME_TOP_ACTIONS_TAG
 import com.github.zly2006.zhihu.ui.QUESTION_SCREEN_LIST_TAG
 import com.github.zly2006.zhihu.ui.ZhihuMain
 import com.github.zly2006.zhihu.ui.components.LocalPageTurnDispatcher
@@ -469,6 +471,35 @@ class ZhihuMainNavigationInstrumentedTest {
         composeRule.onNodeWithTag("collection_screen_title").assertDoesNotExist()
     }
 
+    @Test
+    fun liteCapsuleBottomBarKeepsCompactCenteredGeometry() {
+        composeRule.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        composeRule.launchZhihuMain(
+            startDestination = Home.name,
+            bottomBarItems = linkedSetOf(Home.name, Account.name),
+        )
+
+        composeRule.waitUntilTabSelected("nav_tab_home")
+        val density = composeRule.activity.resources.displayMetrics.density
+        val rootWidth = composeRule
+            .onRoot()
+            .fetchSemanticsNode()
+            .boundsInRoot.width
+        val bar = composeRule.onNodeWithTag(CAPSULE_NAV_BAR_TAG).fetchSemanticsNode().boundsInRoot
+        val homeTab = composeRule.onNodeWithTag("nav_tab_home").fetchSemanticsNode().boundsInRoot
+        val followTab = composeRule.onNodeWithTag("nav_tab_follow").fetchSemanticsNode().boundsInRoot
+        val accountTab = composeRule.onNodeWithTag("nav_tab_account").fetchSemanticsNode().boundsInRoot
+
+        // 底栏至少保留三项：配置 Home + Account 时规范化会补入 Follow，共 3 × 86dp。
+        assertEquals("胶囊宽度应为首选单项宽度之和", 258f * density, bar.width, 1.5f)
+        assertEquals("胶囊应在窗口内水平居中", rootWidth / 2f, bar.center.x, 1.5f)
+        assertEquals("胶囊高度应保持 64dp", 64f * density, bar.height, 1.5f)
+        assertEquals("单项应扣掉胶囊内边距后等分宽度", 250f / 3f * density, homeTab.width, 1.5f)
+        assertEquals("底栏仍保留全部入口", 250f / 3f * density, followTab.width, 1.5f)
+        assertEquals("底栏仍保留全部入口", 250f / 3f * density, accountTab.width, 1.5f)
+        assertTrue("胶囊应悬浮在页面底部而不是贴住屏幕边缘", bar.left > 16f * density)
+    }
+
     /**
      * Regression: 编程式翻页（Page Down 键、翻页悬浮按钮、音量键翻页）不触发“滚动时自动隐藏底部导航栏”。
      * Fixed by: https://github.com/zly2006/zhihu-plus-plus/pull/760
@@ -500,14 +531,21 @@ class ZhihuMainNavigationInstrumentedTest {
         composeRule.waitUntilTabSelected("nav_tab_home")
         composeRule.onNodeWithTag("nav_tab_home").assertIsDisplayed()
 
+        composeRule.onNodeWithTag(HOME_TOP_ACTIONS_TAG).assertIsDisplayed()
         assertTrue(dispatcher.dispatch(PageTurnCommand.PageDown))
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithTag("nav_tab_home").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.waitUntil(5_000) {
+            runCatching { composeRule.onNodeWithTag(HOME_TOP_ACTIONS_TAG).assertIsNotDisplayed() }.isSuccess
         }
 
         assertTrue(dispatcher.dispatch(PageTurnCommand.PageUp))
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithTag("nav_tab_home").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitUntil(5_000) {
+            runCatching { composeRule.onNodeWithTag(HOME_TOP_ACTIONS_TAG).assertIsDisplayed() }.isSuccess
         }
         composeRule.onNodeWithTag("nav_tab_home").assertIsDisplayed()
     }

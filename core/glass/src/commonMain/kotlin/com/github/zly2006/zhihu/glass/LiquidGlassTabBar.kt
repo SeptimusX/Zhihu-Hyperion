@@ -27,6 +27,7 @@ import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -38,6 +39,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -112,6 +114,9 @@ private val LocalTabScale = staticCompositionLocalOf { { 1f } }
  *
  * 点按或拖动底栏任意位置，玻璃指示器都会跟手移动，松手后选中最近的一项；原地点按已选中的一项同样调用它的
  * [LiquidGlassTab.onClick]，调用方据此回到顶部或刷新。
+ *
+ * [compact] 为 true 时使用居中的紧凑胶囊宽度（每项最多 86dp、左右各留 16dp），与 Lite 的实色胶囊底栏保持一致；
+ * 为 false 时保持原有的通栏悬浮样式。
  */
 @Composable
 fun LiquidGlassTabBar(
@@ -119,6 +124,7 @@ fun LiquidGlassTabBar(
     selectedIndex: Int,
     backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val tabCount = tabs.size
     if (tabCount == 0) return
@@ -221,125 +227,131 @@ fun LiquidGlassTabBar(
             .padding(bottom = 8.dp)
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
             .then(bottomSpacing)
-            .padding(horizontal = 24.dp),
-        contentAlignment = Alignment.CenterStart,
+            .padding(horizontal = if (compact) 16.dp else 24.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableGroup()
-                    .onSizeChanged { size ->
-                        totalWidthPx = size.width.toFloat()
-                        tabWidthPx = ((totalWidthPx - with(density) { 8.dp.toPx() }) / tabCount).coerceAtLeast(0f)
-                    }.graphicsLayer { translationX = panelOffset }
-                    .drawBackdrop(
-                        backdrop = backdrop.layer,
-                        shape = { CircleShape },
-                        effects = {
-                            vibrancy()
-                            blur(8.dp.toPx())
-                            lens(24.dp.toPx(), 24.dp.toPx())
-                        },
-                        layerBlock = {
-                            val scale = lerp(1f, 1f + 16.dp.toPx() / size.width.coerceAtLeast(1f), dampedDrag.pressProgress)
-                            scaleX = scale
-                            scaleY = scale
-                        },
-                        onDrawSurface = { drawRect(surfaceColor) },
-                    ).then(interactiveHighlight.modifier)
-                    .then(interactiveHighlight.gestureModifier)
-                    .then(dampedDrag.modifier)
-                    .height(64.dp)
-                    .padding(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                tabs.forEachIndexed { index, tab ->
-                    TabContent(
-                        tab = tab,
-                        selected = tab.isNavigation && index == currentIndex,
-                        modifier = Modifier
-                            .semantics(mergeDescendants = true) {
-                                if (tab.isNavigation) selected = index == currentIndex
-                                role = if (tab.isNavigation) Role.Tab else Role.Button
-                                onClick(label = tab.label) {
-                                    activate(index)
-                                    dampedDrag.animateToValue(currentIndex.toFloat())
-                                    true
-                                }
-                            }.testTag(tab.testTag),
-                    )
+        val barWidth = if (compact) minOf(maxWidth, 86.dp * tabCount) else maxWidth
+        Box(
+            modifier = Modifier.width(barWidth),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableGroup()
+                        .onSizeChanged { size ->
+                            totalWidthPx = size.width.toFloat()
+                            tabWidthPx = ((totalWidthPx - with(density) { 8.dp.toPx() }) / tabCount).coerceAtLeast(0f)
+                        }.graphicsLayer { translationX = panelOffset }
+                        .drawBackdrop(
+                            backdrop = backdrop.layer,
+                            shape = { CircleShape },
+                            effects = {
+                                vibrancy()
+                                blur(8.dp.toPx())
+                                lens(24.dp.toPx(), 24.dp.toPx())
+                            },
+                            layerBlock = {
+                                val scale = lerp(1f, 1f + 16.dp.toPx() / size.width.coerceAtLeast(1f), dampedDrag.pressProgress)
+                                scaleX = scale
+                                scaleY = scale
+                            },
+                            onDrawSurface = { drawRect(surfaceColor) },
+                        ).then(interactiveHighlight.modifier)
+                        .then(interactiveHighlight.gestureModifier)
+                        .then(dampedDrag.modifier)
+                        .height(64.dp)
+                        .padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEachIndexed { index, tab ->
+                        TabContent(
+                            tab = tab,
+                            selected = tab.isNavigation && index == currentIndex,
+                            modifier = Modifier
+                                .semantics(mergeDescendants = true) {
+                                    if (tab.isNavigation) selected = index == currentIndex
+                                    role = if (tab.isNavigation) Role.Tab else Role.Button
+                                    onClick(label = tab.label) {
+                                        activate(index)
+                                        dampedDrag.animateToValue(currentIndex.toFloat())
+                                        true
+                                    }
+                                }.testTag(tab.testTag),
+                        )
+                    }
                 }
             }
-        }
 
-        // 不可见的着色副本：录进 tabsBackdrop 后只在指示器的透镜里露出，选中项因此呈现主题色并随按压放大。
-        CompositionLocalProvider(
-            LocalTabScale provides { lerp(1f, 1.2f, dampedDrag.pressProgress) },
-            LocalContentColor provides contentColor,
-        ) {
-            Row(
+            // 不可见的着色副本：录进 tabsBackdrop 后只在指示器的透镜里露出，选中项因此呈现主题色并随按压放大。
+            CompositionLocalProvider(
+                LocalTabScale provides { lerp(1f, 1.2f, dampedDrag.pressProgress) },
+                LocalContentColor provides contentColor,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clearAndSetSemantics {}
+                        .alpha(0f)
+                        .layerBackdrop(tabsBackdrop)
+                        .graphicsLayer { translationX = panelOffset }
+                        .drawBackdrop(
+                            backdrop = backdrop.layer,
+                            shape = { CircleShape },
+                            effects = {
+                                val progress = dampedDrag.pressProgress
+                                vibrancy()
+                                blur(8.dp.toPx())
+                                lens(24.dp.toPx() * progress, 24.dp.toPx() * progress)
+                            },
+                            highlight = { Highlight.Default.copy(alpha = dampedDrag.pressProgress) },
+                            onDrawSurface = { drawRect(surfaceColor) },
+                        ).then(interactiveHighlight.modifier)
+                        .height(56.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp)
+                        .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEach { tab -> TabContent(tab = tab, selected = true) }
+                }
+            }
+
+            Box(
                 modifier = Modifier
-                    .clearAndSetSemantics {}
-                    .alpha(0f)
-                    .layerBackdrop(tabsBackdrop)
-                    .graphicsLayer { translationX = panelOffset }
-                    .drawBackdrop(
-                        backdrop = backdrop.layer,
+                    .padding(horizontal = 4.dp)
+                    .graphicsLayer {
+                        val offset = dampedDrag.value * tabWidthPx
+                        translationX = (if (isLtr) offset else -offset) + panelOffset
+                    }.drawBackdrop(
+                        backdrop = indicatorBackdrop,
                         shape = { CircleShape },
                         effects = {
                             val progress = dampedDrag.pressProgress
-                            vibrancy()
-                            blur(8.dp.toPx())
-                            lens(24.dp.toPx() * progress, 24.dp.toPx() * progress)
+                            lens(10.dp.toPx() * progress, 14.dp.toPx() * progress, chromaticAberration = true)
                         },
                         highlight = { Highlight.Default.copy(alpha = dampedDrag.pressProgress) },
-                        onDrawSurface = { drawRect(surfaceColor) },
-                    ).then(interactiveHighlight.modifier)
-                    .height(56.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp)
-                    .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                tabs.forEach { tab -> TabContent(tab = tab, selected = true) }
-            }
+                        shadow = { Shadow(alpha = dampedDrag.pressProgress) },
+                        innerShadow = { InnerShadow(radius = 8.dp * dampedDrag.pressProgress, alpha = dampedDrag.pressProgress) },
+                        layerBlock = {
+                            val velocity = dampedDrag.velocity / 10f
+                            scaleX = dampedDrag.scaleX / (1f - (velocity * 0.75f).coerceIn(-0.2f, 0.2f))
+                            scaleY = dampedDrag.scaleY * (1f - (velocity * 0.25f).coerceIn(-0.2f, 0.2f))
+                        },
+                        onDrawSurface = {
+                            val progress = dampedDrag.pressProgress
+                            drawRect(if (isLightTheme) Color.Black.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.1f), alpha = 1f - progress)
+                            drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                        },
+                    ).height(56.dp)
+                    .fillMaxWidth(1f / tabCount),
+            )
         }
-
-        Box(
-            modifier = Modifier
-                .padding(horizontal = 4.dp)
-                .graphicsLayer {
-                    val offset = dampedDrag.value * tabWidthPx
-                    translationX = (if (isLtr) offset else -offset) + panelOffset
-                }.drawBackdrop(
-                    backdrop = indicatorBackdrop,
-                    shape = { CircleShape },
-                    effects = {
-                        val progress = dampedDrag.pressProgress
-                        lens(10.dp.toPx() * progress, 14.dp.toPx() * progress, chromaticAberration = true)
-                    },
-                    highlight = { Highlight.Default.copy(alpha = dampedDrag.pressProgress) },
-                    shadow = { Shadow(alpha = dampedDrag.pressProgress) },
-                    innerShadow = { InnerShadow(radius = 8.dp * dampedDrag.pressProgress, alpha = dampedDrag.pressProgress) },
-                    layerBlock = {
-                        val velocity = dampedDrag.velocity / 10f
-                        scaleX = dampedDrag.scaleX / (1f - (velocity * 0.75f).coerceIn(-0.2f, 0.2f))
-                        scaleY = dampedDrag.scaleY * (1f - (velocity * 0.25f).coerceIn(-0.2f, 0.2f))
-                    },
-                    onDrawSurface = {
-                        val progress = dampedDrag.pressProgress
-                        drawRect(if (isLightTheme) Color.Black.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.1f), alpha = 1f - progress)
-                        drawRect(Color.Black.copy(alpha = 0.03f * progress))
-                    },
-                ).height(56.dp)
-                .fillMaxWidth(1f / tabCount),
-        )
     }
 }
 

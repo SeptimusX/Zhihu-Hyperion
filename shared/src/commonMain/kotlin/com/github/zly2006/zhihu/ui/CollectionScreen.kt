@@ -21,6 +21,7 @@ package com.github.zly2006.zhihu.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -95,11 +96,12 @@ fun CollectionScreen(
         }
     }
 
-    Scaffold(
+    MainTopBarLayout(
+        containerColor = MaterialTheme.colorScheme.surface,
         modifier = Modifier
             .fillMaxSize()
-            .padding(contentPadding),
-        topBar = {
+            .padding(bottom = contentPadding.calculateBottomPadding()),
+        header = {
             TopAppBar(
                 title = {
                     Text(
@@ -117,73 +119,79 @@ fun CollectionScreen(
                         }
                     }
                 },
+                windowInsets = WindowInsets(0, 0, 0, 0),
             )
         },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    if (!viewModel.isCreatingCollection && viewModel.deletingCollectionId == null) {
-                        viewModel.clearMutationErrors()
-                        showCreateCollectionDialog = true
-                    }
-                },
-                modifier = Modifier.testTag(COLLECTION_SCREEN_CREATE_BUTTON_TAG),
-            ) {
-                Icon(AppIcons.Add, contentDescription = "新建收藏夹")
-            }
-        },
-    ) { innerPadding ->
-        PaginatedList(
-            items = collections,
-            onLoadMore = {
-                if (!useTestCollections) {
-                    viewModel.loadMore(environment)
+    ) { headerHeight ->
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = {
+                        if (!viewModel.isCreatingCollection && viewModel.deletingCollectionId == null) {
+                            viewModel.clearMutationErrors()
+                            showCreateCollectionDialog = true
+                        }
+                    },
+                    modifier = Modifier.testTag(COLLECTION_SCREEN_CREATE_BUTTON_TAG),
+                ) {
+                    Icon(AppIcons.Add, contentDescription = "新建收藏夹")
                 }
             },
-            isEnd = { useTestCollections || viewModel.isEnd },
-            listState = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .pageTurnViewportWithGuide(pageTurnTarget)
-                .testTag(COLLECTION_SCREEN_LIST_TAG),
-            footer = ProgressIndicatorFooter,
-        ) { collection ->
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp)
-                    .testTag("collection_screen_item_${collection.id}"),
-                elevation = CardDefaults.cardElevation(4.dp),
-                onClick = {
-                    navigator.onNavigate(CollectionContent(collection.id))
+        ) { _ ->
+            PaginatedList(
+                items = collections,
+                onLoadMore = {
+                    if (!useTestCollections) {
+                        viewModel.loadMore(environment)
+                    }
                 },
-            ) {
-                Row(
+                isEnd = { useTestCollections || viewModel.isEnd },
+                listState = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pageTurnViewportWithGuide(pageTurnTarget)
+                    .testTag(COLLECTION_SCREEN_LIST_TAG),
+                contentPadding = PaddingValues(top = headerHeight),
+                footer = ProgressIndicatorFooter,
+            ) { collection ->
+                Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .padding(vertical = 8.dp)
+                        .testTag("collection_screen_item_${collection.id}"),
+                    elevation = CardDefaults.cardElevation(4.dp),
+                    onClick = {
+                        navigator.onNavigate(CollectionContent(collection.id))
+                    },
                 ) {
-                    Text(
-                        text = collection.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (!collection.isDefault) {
-                        IconButton(
-                            onClick = {
-                                viewModel.clearMutationErrors()
-                                collectionPendingDeletion = collection
-                            },
-                            enabled = !viewModel.isCreatingCollection && viewModel.deletingCollectionId == null,
-                            modifier = Modifier.testTag("collection_screen_delete_button_${collection.id}"),
-                        ) {
-                            Icon(
-                                AppIcons.Delete,
-                                contentDescription = "删除${collection.title}",
-                                tint = MaterialTheme.colorScheme.error,
-                            )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = collection.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (!collection.isDefault) {
+                            IconButton(
+                                onClick = {
+                                    viewModel.clearMutationErrors()
+                                    collectionPendingDeletion = collection
+                                },
+                                enabled = !viewModel.isCreatingCollection && viewModel.deletingCollectionId == null,
+                                modifier = Modifier.testTag("collection_screen_delete_button_${collection.id}"),
+                            ) {
+                                Icon(
+                                    AppIcons.Delete,
+                                    contentDescription = "删除${collection.title}",
+                                    tint = MaterialTheme.colorScheme.error,
+                                )
+                            }
                         }
                     }
                 }

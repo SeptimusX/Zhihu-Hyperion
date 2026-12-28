@@ -62,9 +62,10 @@ internal fun CreationDropdownMenu(
     onDismiss: () -> Unit,
     onNavigate: (NavDestination) -> Unit,
     offset: DpOffset = DpOffset.Zero,
+    modifier: Modifier = Modifier,
 ) {
     val actions = creationMenuActions(onNavigate)
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, offset = offset) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, offset = offset, modifier = modifier) {
         actions.forEach { action ->
             DropdownMenuItem(
                 text = { Text(action.label) },
