@@ -39,6 +39,7 @@ import com.github.zly2006.zhihu.theme.DUO3_TIQIAN_MATH_FONT_PREFERENCE_KEY
 import com.github.zly2006.zhihu.theme.PREF_BLOCK_SPACING
 import com.github.zly2006.zhihu.theme.PREF_FONT_SIZE
 import com.github.zly2006.zhihu.theme.PREF_LINE_HEIGHT
+import com.github.zly2006.zhihu.theme.THEME_PALETTE_PREFERENCE_KEY
 import com.github.zly2006.zhihu.ui.article.ANSWER_DOUBLE_TAP_ACTION_PREFERENCE_KEY
 import com.github.zly2006.zhihu.ui.article.ARTICLE_USE_WEBVIEW_PREFERENCE_KEY
 import com.github.zly2006.zhihu.ui.components.ANSWER_SWITCH_SENSITIVITY_PREFERENCE_KEY
@@ -211,6 +212,7 @@ private val syncedSettings: Map<String, SyncedSettingType> = buildMap {
         "recommendationMode",
         "shareActionMode",
         "themeMode",
+        THEME_PALETTE_PREFERENCE_KEY,
     ).forEach { put(it, SyncedSettingType.STRING) }
 }
 

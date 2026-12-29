@@ -65,6 +65,7 @@ import com.github.zly2006.zhihu.platform.isLiteVariant
 import com.github.zly2006.zhihu.platform.isPageTurnSupported
 import com.github.zly2006.zhihu.platform.isTopLevelBackToLauncherSupported
 import com.github.zly2006.zhihu.platform.platformName
+import com.github.zly2006.zhihu.theme.THEME_PALETTE_PREFERENCE_KEY
 import com.github.zly2006.zhihu.theme.isDynamicColorSupported
 import com.github.zly2006.zhihu.ui.article.ANSWER_DOUBLE_TAP_ACTION_PREFERENCE_KEY
 import com.github.zly2006.zhihu.ui.article.ARTICLE_USE_WEBVIEW_PREFERENCE_KEY
@@ -181,6 +182,15 @@ private val settingsSearchEntries = buildList {
     if (isDynamicColorSupported) {
         add(appearanceEntry("appearance.dynamicColor", "使用 Material You 动态取色", "Android 12+ 根据系统壁纸取色。", "dynamicColor", listOf("动态颜色", "壁纸取色", "主题色")))
     }
+    add(
+        appearanceEntry(
+            "appearance.themePalette",
+            "预设配色",
+            "选择预设的亮色与暗色配色方案。",
+            THEME_PALETTE_PREFERENCE_KEY,
+            listOf("主题配色", "配色方案", "Catppuccin", "Nord", "Tokyo Night", "Monochrome"),
+        ),
+    )
     add(appearanceEntry("appearance.landscapeListDetail", "横屏双栏布局", "控制平板和电脑横屏时是否同时显示列表与详情。", LANDSCAPE_LIST_DETAIL_PREFERENCE_KEY, listOf("双栏", "分栏", "平板", "横屏")))
     add(appearanceEntry("appearance.bottomSheetCorners", "禁用 popup 圆角", "评论等 popup 顶部改为直角。", DISABLE_BOTTOM_SHEET_ROUNDED_CORNERS_PREFERENCE_KEY, listOf("评论圆角", "popup", "直角")))
     if (isLiquidGlassSupported) {

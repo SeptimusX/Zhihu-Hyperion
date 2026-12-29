@@ -75,6 +75,7 @@ object AndroidThemeSettings {
             backgroundColorLight = settings.getInt("backgroundColorLight", 0xFFFFFFFF.toInt()),
             backgroundColorDark = settings.getInt("backgroundColorDark", 0xFF121212.toInt()),
             themeMode = themeMode,
+            palette = ThemePalette.fromKey(settings.getString(THEME_PALETTE_PREFERENCE_KEY, ThemePalette.CUSTOM.key)),
         )
     }
 

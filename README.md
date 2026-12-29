@@ -6,6 +6,15 @@
 
 ## 本 Fork 的修改
 
+### 主题预设配色
+
+- 在外观设置中新增“预设配色”横向预览选择器，移植自 [Mihon](https://github.com/mihonapp/mihon) 的 `AppThemePreferenceWidget`。
+- 提供“自定义”以及 14 套固定配色：默认、Catppuccin、Green Apple、Lavender、Midnight Dusk、Nord、Strawberry Daiquiri、Tako、Teal Turquoise、Tidal Wave、Yin & Yang、Yotsuba、Tokyo Night、Monochrome。
+- 每张预览卡用通用手机界面骨架展示对应方案的亮色或暗色效果，亮暗跟随应用当前的主题模式。
+- 保留现有“Material You 动态取色”和“自定义主题色”：动态取色开启时优先使用壁纸配色；关闭后可在自定义与预设配色之间切换。固定预设自带背景色，不被自定义背景色覆盖。
+- 配色选择会持久化并参与 WebDAV 设置同步。
+- 配色数据保留 Mihon 的 Apache-2.0 及 Catppuccin 等原项目授权声明。
+
 ### Lite 版胶囊底栏与导航栏隐藏
 
 - 底部导航改为居中悬浮的胶囊样式，选中项使用内嵌胶囊指示器；开启“液态玻璃”后同样使用紧凑胶囊布局。

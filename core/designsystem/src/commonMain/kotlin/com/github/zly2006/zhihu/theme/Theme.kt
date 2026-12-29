@@ -24,13 +24,11 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.materialkolor.dynamicColorScheme
-import com.materialkolor.dynamiccolor.ColorSpec
 
 /**
  * 应用的 Material 3 Expressive 主题：弹簧物理的 expressive 动效、Expressive 形状尺度与强调字体样式都来自
- * [MaterialExpressiveTheme] 的默认值。平台提供壁纸取色时用它，否则（关闭动态取色、桌面、macOS、Android 12 以下）
- * 用主题色按 2025 版配色规范生成配色，与 Android 16 的 Expressive 配色一致。
+ * [MaterialExpressiveTheme] 的默认值。平台提供壁纸取色时优先使用壁纸配色；否则使用用户选中的预设配色，
+ * 或沿用自定义主题色按 2025 版配色规范生成配色。
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -39,15 +37,22 @@ fun ZhihuTheme(
 ) {
     val darkTheme = ThemeManager.isDarkTheme()
     val seedColor = ThemeManager.getCustomColor()
+    val palette = ThemeManager.getThemePalette()
     val platformColorScheme = if (ThemeManager.getUseDynamicColor()) platformDynamicColorScheme(darkTheme) else null
-    val seededColorScheme = remember(seedColor, darkTheme) {
-        dynamicColorScheme(seedColor = seedColor, isDark = darkTheme, specVersion = ColorSpec.SpecVersion.SPEC_2025)
+    val paletteColorScheme = remember(palette, seedColor, darkTheme) {
+        resolveThemeColorScheme(palette = palette, isDark = darkTheme, seedColor = seedColor)
     }
     val customBackgroundColor = ThemeManager.getBackgroundColor()
-    val colorScheme = (platformColorScheme ?: seededColorScheme).copy(
-        background = customBackgroundColor,
-        surface = customBackgroundColor,
-    )
+    // 固定预设配色自带完整背景和容器色，不被“自定义背景颜色”覆盖。
+    val baseColorScheme = platformColorScheme ?: paletteColorScheme
+    val colorScheme = if (platformColorScheme != null || palette == ThemePalette.CUSTOM) {
+        baseColorScheme.copy(
+            background = customBackgroundColor,
+            surface = customBackgroundColor,
+        )
+    } else {
+        baseColorScheme
+    }
 
     PlatformSystemBarEffect(darkTheme)
 

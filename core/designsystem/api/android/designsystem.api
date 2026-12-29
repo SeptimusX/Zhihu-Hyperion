@@ -33,6 +33,7 @@ public final class com/github/zly2006/zhihu/theme/ThemeManager {
 	public final fun getBackgroundColor-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun getCustomColor-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun getThemeMode (Landroidx/compose/runtime/Composer;I)Lcom/github/zly2006/zhihu/theme/ThemeMode;
+	public final fun getThemePalette (Landroidx/compose/runtime/Composer;I)Lcom/github/zly2006/zhihu/theme/ThemePalette;
 	public final fun getUseDynamicColor (Landroidx/compose/runtime/Composer;I)Z
 	public final fun isDarkTheme ()Z
 	public final fun isDarkTheme (Landroidx/compose/runtime/Composer;I)Z
@@ -40,6 +41,7 @@ public final class com/github/zly2006/zhihu/theme/ThemeManager {
 	public final fun setBackgroundColor-DxMtmZc (JZ)V
 	public final fun setCustomColor-8_81llA (J)V
 	public final fun setThemeMode (Lcom/github/zly2006/zhihu/theme/ThemeMode;)V
+	public final fun setThemePalette (Lcom/github/zly2006/zhihu/theme/ThemePalette;)V
 	public final fun setUseDynamicColor (Z)V
 	public final fun snapshot ()Lcom/github/zly2006/zhihu/theme/ThemeSnapshot;
 }
@@ -57,22 +59,61 @@ public final class com/github/zly2006/zhihu/theme/ThemeMode : java/lang/Enum {
 	public static fun values ()[Lcom/github/zly2006/zhihu/theme/ThemeMode;
 }
 
+public final class com/github/zly2006/zhihu/theme/ThemePalette : java/lang/Enum {
+	public static final field CATPPUCCIN Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field CUSTOM Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field Companion Lcom/github/zly2006/zhihu/theme/ThemePalette$Companion;
+	public static final field DEFAULT Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field GREEN_APPLE Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field LAVENDER Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field MIDNIGHT_DUSK Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field MONOCHROME Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field NORD Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field STRAWBERRY_DAIQUIRI Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field TAKO Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field TEALTURQUOISE Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field TIDAL_WAVE Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field TOKYONIGHT Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field YINYANG Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static final field YOTSUBA Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public static fun values ()[Lcom/github/zly2006/zhihu/theme/ThemePalette;
+}
+
+public final class com/github/zly2006/zhihu/theme/ThemePalette$Companion {
+	public final fun fromKey (Ljava/lang/String;)Lcom/github/zly2006/zhihu/theme/ThemePalette;
+}
+
+public final class com/github/zly2006/zhihu/theme/ThemePaletteKt {
+	public static final field THEME_PALETTE_PREFERENCE_KEY Ljava/lang/String;
+}
+
+public final class com/github/zly2006/zhihu/theme/ThemePaletteSchemesKt {
+	public static final fun fixedThemeColorScheme (Lcom/github/zly2006/zhihu/theme/ThemePalette;Z)Landroidx/compose/material3/ColorScheme;
+	public static final fun resolveThemeColorScheme-mxwnekA (Lcom/github/zly2006/zhihu/theme/ThemePalette;ZJ)Landroidx/compose/material3/ColorScheme;
+}
+
 public final class com/github/zly2006/zhihu/theme/ThemeSnapshot {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (ZIIILcom/github/zly2006/zhihu/theme/ThemeMode;)V
-	public synthetic fun <init> (ZIIILcom/github/zly2006/zhihu/theme/ThemeMode;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZIIILcom/github/zly2006/zhihu/theme/ThemeMode;Lcom/github/zly2006/zhihu/theme/ThemePalette;)V
+	public synthetic fun <init> (ZIIILcom/github/zly2006/zhihu/theme/ThemeMode;Lcom/github/zly2006/zhihu/theme/ThemePalette;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component2 ()I
 	public final fun component3 ()I
 	public final fun component4 ()I
 	public final fun component5 ()Lcom/github/zly2006/zhihu/theme/ThemeMode;
-	public final fun copy (ZIIILcom/github/zly2006/zhihu/theme/ThemeMode;)Lcom/github/zly2006/zhihu/theme/ThemeSnapshot;
-	public static synthetic fun copy$default (Lcom/github/zly2006/zhihu/theme/ThemeSnapshot;ZIIILcom/github/zly2006/zhihu/theme/ThemeMode;ILjava/lang/Object;)Lcom/github/zly2006/zhihu/theme/ThemeSnapshot;
+	public final fun component6 ()Lcom/github/zly2006/zhihu/theme/ThemePalette;
+	public final fun copy (ZIIILcom/github/zly2006/zhihu/theme/ThemeMode;Lcom/github/zly2006/zhihu/theme/ThemePalette;)Lcom/github/zly2006/zhihu/theme/ThemeSnapshot;
+	public static synthetic fun copy$default (Lcom/github/zly2006/zhihu/theme/ThemeSnapshot;ZIIILcom/github/zly2006/zhihu/theme/ThemeMode;Lcom/github/zly2006/zhihu/theme/ThemePalette;ILjava/lang/Object;)Lcom/github/zly2006/zhihu/theme/ThemeSnapshot;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBackgroundColorDark ()I
 	public final fun getBackgroundColorLight ()I
 	public final fun getCustomColor ()I
+	public final fun getPalette ()Lcom/github/zly2006/zhihu/theme/ThemePalette;
 	public final fun getThemeMode ()Lcom/github/zly2006/zhihu/theme/ThemeMode;
 	public final fun getUseDynamicColor ()Z
 	public fun hashCode ()I

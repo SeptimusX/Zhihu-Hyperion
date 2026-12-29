@@ -1,0 +1,20 @@
+{
+  "uniqueId": "vendored:mihon-themes",
+  "artifactVersion": "main",
+  "name": "Mihon Theme Color Schemes",
+  "description": "Preset Material 3 color schemes ported from Mihon (AppTheme and presentation/theme/colorscheme) for Zhihu-Hyperion.",
+  "website": "https://github.com/mihonapp/mihon",
+  "developers": [
+    {
+      "name": "Mihon contributors",
+      "organisationUrl": "https://github.com/mihonapp"
+    }
+  ],
+  "scm": {
+    "url": "https://github.com/mihonapp/mihon"
+  },
+  "licenses": [
+    "Apache-2.0",
+    "MIT"
+  ]
+}

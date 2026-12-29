@@ -22,6 +22,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
@@ -33,6 +34,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.core.content.edit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.zly2006.zhihu.navigation.Account
 import com.github.zly2006.zhihu.navigation.Daily
@@ -44,6 +46,11 @@ import com.github.zly2006.zhihu.platform.PREFERENCE_NAME
 import com.github.zly2006.zhihu.test.performVerticalSwipeCycle
 import com.github.zly2006.zhihu.test.resetAppPreferences
 import com.github.zly2006.zhihu.test.setScreenContent
+import com.github.zly2006.zhihu.theme.THEME_PALETTE_PREFERENCE_KEY
+import com.github.zly2006.zhihu.theme.ThemeManager
+import com.github.zly2006.zhihu.theme.ThemeMode
+import com.github.zly2006.zhihu.theme.ThemePalette
+import com.github.zly2006.zhihu.theme.ThemeSnapshot
 import com.github.zly2006.zhihu.ui.components.PREF_SHOW_CONTENT_END_MARKER
 import com.github.zly2006.zhihu.ui.components.PREF_SHOW_PAGE_TURN_FAB
 import com.github.zly2006.zhihu.ui.components.PREF_VOLUME_KEY_PAGE_TURN
@@ -53,6 +60,7 @@ import com.github.zly2006.zhihu.ui.subscreens.APPEARANCE_SETTINGS_SCROLL_TAG
 import com.github.zly2006.zhihu.ui.subscreens.AppearanceSettingsScreen
 import com.github.zly2006.zhihu.ui.subscreens.BOTTOM_BAR_ITEM_ORDER_PREFERENCE_KEY
 import com.github.zly2006.zhihu.ui.subscreens.COLLECTION_DIRECT_BROWSE_PREFERENCE_KEY
+import com.github.zly2006.zhihu.ui.subscreens.THEME_PALETTE_CARD_TAG_PREFIX
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -138,6 +146,44 @@ class AppearanceSettingsScreenInstrumentedTest {
         assertFalse(preferences.getBoolean(PREF_SHOW_CONTENT_END_MARKER, false))
         assertTrue(preferences.getBoolean(PREF_VOLUME_KEY_PAGE_TURN, false))
         assertTrue(preferences.getBoolean(PREF_SHOW_PAGE_TURN_FAB, false))
+    }
+
+    @Test
+    fun presetPaletteSelectionPersistsAndMarksSelectedCard() {
+        composeRule.resetAppPreferences()
+        composeRule.runOnIdle {
+            ThemeManager.load(
+                ThemeSnapshot(
+                    useDynamicColor = false,
+                    themeMode = ThemeMode.LIGHT,
+                    palette = ThemePalette.CUSTOM,
+                ),
+            )
+        }
+        preferences.edit(commit = true) {
+            putBoolean("useDynamicColor", false)
+            putString("themeMode", ThemeMode.LIGHT.name)
+            putString(THEME_PALETTE_PREFERENCE_KEY, ThemePalette.CUSTOM.key)
+        }
+        setUpScreen(resetPreferences = false)
+
+        try {
+            val customCard = THEME_PALETTE_CARD_TAG_PREFIX + ThemePalette.CUSTOM.key
+            val defaultCard = THEME_PALETTE_CARD_TAG_PREFIX + ThemePalette.DEFAULT.key
+            waitUntilTagDisplayed(customCard)
+            composeRule.onNodeWithTag(customCard).assertIsSelected()
+
+            composeRule.onNodeWithTag(defaultCard).performClick()
+            waitUntilStringPreference(THEME_PALETTE_PREFERENCE_KEY, ThemePalette.DEFAULT.key)
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                runCatching {
+                    composeRule.onNodeWithTag(defaultCard).assertIsSelected()
+                }.isSuccess
+            }
+            assertEquals(ThemePalette.DEFAULT, ThemeManager.snapshot().palette)
+        } finally {
+            composeRule.runOnIdle { ThemeManager.load(ThemeSnapshot()) }
+        }
     }
 
     private fun setUpScreen(setting: String = "", resetPreferences: Boolean = true) {

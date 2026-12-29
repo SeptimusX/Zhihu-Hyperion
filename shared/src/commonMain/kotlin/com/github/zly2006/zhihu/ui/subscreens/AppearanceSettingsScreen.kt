@@ -110,8 +110,10 @@ import com.github.zly2006.zhihu.theme.DUO3_TIQIAN_MATH_FONT_PREFERENCE_KEY
 import com.github.zly2006.zhihu.theme.PREF_BLOCK_SPACING
 import com.github.zly2006.zhihu.theme.PREF_FONT_SIZE
 import com.github.zly2006.zhihu.theme.PREF_LINE_HEIGHT
+import com.github.zly2006.zhihu.theme.THEME_PALETTE_PREFERENCE_KEY
 import com.github.zly2006.zhihu.theme.ThemeManager
 import com.github.zly2006.zhihu.theme.ThemeMode
+import com.github.zly2006.zhihu.theme.ThemePalette
 import com.github.zly2006.zhihu.theme.isDynamicColorSupported
 import com.github.zly2006.zhihu.ui.allBottomBarItems
 import com.github.zly2006.zhihu.ui.article.ANSWER_DOUBLE_TAP_ACTION_PREFERENCE_KEY
@@ -424,6 +426,8 @@ fun AppearanceSettingsScreen(
         ) {
             val useDynamicColor = ThemeManager.getUseDynamicColor()
             val currentThemeMode = ThemeManager.getThemeMode()
+            val currentPalette = ThemeManager.getThemePalette()
+            val currentIsDarkTheme = ThemeManager.isDarkTheme()
 
             // ── 主题 ────────────────────────────────────────────────────────────
 
@@ -478,6 +482,30 @@ fun AppearanceSettingsScreen(
 
                 AnimatedVisibility(visible = !isDynamicColorSupported || !useDynamicColor) {
                     SettingItem(
+                        title = { Text("预设配色") },
+                        icon = { Icon(AppIcons.Palette, contentDescription = null) },
+                        description = { Text("选择预设的亮色与暗色配色方案") },
+                        settingKey = THEME_PALETTE_PREFERENCE_KEY,
+                        highlightedKey = settingKey,
+                        bringIntoViewRequester = requesterFor(THEME_PALETTE_PREFERENCE_KEY),
+                        bottomAction = {
+                            ThemePaletteSelector(
+                                selectedPalette = currentPalette,
+                                darkTheme = currentIsDarkTheme,
+                                customSeedColor = customColor,
+                                onSelect = { palette ->
+                                    ThemeManager.setThemePalette(palette)
+                                    settings.putString(THEME_PALETTE_PREFERENCE_KEY, palette.key)
+                                    userMessages.showShortMessage("已切换配色：${palette.label}")
+                                },
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        },
+                    )
+                }
+
+                AnimatedVisibility(visible = !isDynamicColorSupported || !useDynamicColor) {
+                    SettingItem(
                         title = { Text("自定义主题色") },
                         icon = { Icon(AppIcons.Palette, contentDescription = null) },
                         description = { Text("点击选择您喜欢的主题颜色") },
@@ -500,7 +528,9 @@ fun AppearanceSettingsScreen(
                         onDismiss = { showColorPicker = false },
                         onColorSelected = { color ->
                             ThemeManager.setCustomColor(color)
+                            ThemeManager.setThemePalette(ThemePalette.CUSTOM)
                             settings.putInt("customThemeColor", color.toArgb())
+                            settings.putString(THEME_PALETTE_PREFERENCE_KEY, ThemePalette.CUSTOM.key)
                             userMessages.showShortMessage("主题色已保存")
                             showColorPicker = false
                         },
@@ -551,46 +581,48 @@ fun AppearanceSettingsScreen(
                     }
                 }
 
-                val currentIsDarkTheme = ThemeManager.isDarkTheme()
                 var showBackgroundColorPicker by remember { mutableStateOf(false) }
                 val backgroundColor = ThemeManager.getBackgroundColor()
 
-                SettingItem(
-                    title = { Text("自定义背景颜色") },
-                    icon = { Icon(AppIcons.FormatPaint, contentDescription = null) },
-                    description = { Text(if (currentIsDarkTheme) "深色模式背景色" else "浅色模式背景色") },
-                    onClick = { showBackgroundColorPicker = true },
-                    endAction = {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(backgroundColor)
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-                        )
-                    },
-                )
-
-                if (showBackgroundColorPicker) {
-                    ColorPickerDialog(
-                        title = "选择背景颜色",
-                        initialColor = backgroundColor,
-                        presetColors = listOfNotNull(
-                            Color(if (currentIsDarkTheme) 0xFF121212.toInt() else 0xFFFFFFFF.toInt()),
-                            MaterialTheme.colorScheme.surfaceContainer,
-                            if (ThemeManager.isDarkTheme()) Color.Black else null,
-                        ),
-                        onDismiss = { showBackgroundColorPicker = false },
-                        onColorSelected = { color ->
-                            ThemeManager.setBackgroundColor(color, currentIsDarkTheme)
-                            settings.putInt(
-                                if (currentIsDarkTheme) "backgroundColorDark" else "backgroundColorLight",
-                                color.toArgb(),
+                // 固定预设配色自带背景色，只有动态取色和自定义种子色模式允许覆盖背景。
+                if (currentPalette == ThemePalette.CUSTOM || (useDynamicColor && isDynamicColorSupported)) {
+                    SettingItem(
+                        title = { Text("自定义背景颜色") },
+                        icon = { Icon(AppIcons.FormatPaint, contentDescription = null) },
+                        description = { Text(if (currentIsDarkTheme) "深色模式背景色" else "浅色模式背景色") },
+                        onClick = { showBackgroundColorPicker = true },
+                        endAction = {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(backgroundColor)
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
                             )
-                            userMessages.showShortMessage("背景颜色已保存")
-                            showBackgroundColorPicker = false
                         },
                     )
+
+                    if (showBackgroundColorPicker) {
+                        ColorPickerDialog(
+                            title = "选择背景颜色",
+                            initialColor = backgroundColor,
+                            presetColors = listOfNotNull(
+                                Color(if (currentIsDarkTheme) 0xFF121212.toInt() else 0xFFFFFFFF.toInt()),
+                                MaterialTheme.colorScheme.surfaceContainer,
+                                if (ThemeManager.isDarkTheme()) Color.Black else null,
+                            ),
+                            onDismiss = { showBackgroundColorPicker = false },
+                            onColorSelected = { color ->
+                                ThemeManager.setBackgroundColor(color, currentIsDarkTheme)
+                                settings.putInt(
+                                    if (currentIsDarkTheme) "backgroundColorDark" else "backgroundColorLight",
+                                    color.toArgb(),
+                                )
+                                userMessages.showShortMessage("背景颜色已保存")
+                                showBackgroundColorPicker = false
+                            },
+                        )
+                    }
                 }
 
                 val disableBottomSheetRoundedCorners = remember {

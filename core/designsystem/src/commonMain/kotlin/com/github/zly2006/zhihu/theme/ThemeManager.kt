@@ -30,6 +30,7 @@ data class ThemeSnapshot(
     val backgroundColorLight: Int = 0xFFFFFFFF.toInt(),
     val backgroundColorDark: Int = 0xFF121212.toInt(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val palette: ThemePalette = ThemePalette.CUSTOM,
 )
 
 object ThemeManager {
@@ -38,6 +39,7 @@ object ThemeManager {
     private val backgroundColorLight = mutableIntStateOf(0xFFFFFFFF.toInt())
     private val backgroundColorDark = mutableIntStateOf(0xFF121212.toInt())
     private val themeMode = mutableStateOf(ThemeMode.SYSTEM)
+    private val palette = mutableStateOf(ThemePalette.CUSTOM)
 
     @Composable
     fun getUseDynamicColor(): Boolean = useDynamicColor.value
@@ -55,6 +57,9 @@ object ThemeManager {
     @Composable
     fun getThemeMode(): ThemeMode = themeMode.value
 
+    @Composable
+    fun getThemePalette(): ThemePalette = palette.value
+
     var isDarkTheme: Boolean = false
         private set
 
@@ -71,6 +76,7 @@ object ThemeManager {
         backgroundColorLight.intValue = snapshot.backgroundColorLight
         backgroundColorDark.intValue = snapshot.backgroundColorDark
         themeMode.value = snapshot.themeMode
+        palette.value = snapshot.palette
     }
 
     fun snapshot(): ThemeSnapshot = ThemeSnapshot(
@@ -79,6 +85,7 @@ object ThemeManager {
         backgroundColorLight = backgroundColorLight.intValue,
         backgroundColorDark = backgroundColorDark.intValue,
         themeMode = themeMode.value,
+        palette = palette.value,
     )
 
     fun setUseDynamicColor(useDynamic: Boolean) {
@@ -100,6 +107,10 @@ object ThemeManager {
 
     fun setThemeMode(mode: ThemeMode) {
         themeMode.value = mode
+    }
+
+    fun setThemePalette(value: ThemePalette) {
+        palette.value = value
     }
 }
 
