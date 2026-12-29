@@ -24,9 +24,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,11 +35,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -73,7 +72,7 @@ internal fun CachedAnswerPreview(
     liquidGlassEnabled: Boolean,
     useDuo3ArticleActions: Boolean,
 ) {
-    val glassBackdrop = if (liquidGlassEnabled && isLiquidGlassSupported && !useDuo3ArticleActions) {
+    val glassBackdrop = if (liquidGlassEnabled && isLiquidGlassSupported) {
         rememberGlassBackdrop(MaterialTheme.colorScheme.background)
     } else {
         null
@@ -115,48 +114,86 @@ internal fun CachedAnswerPreview(
                     glassBackdrop = glassBackdrop,
                 )
             } else {
-                Column(Modifier.padding(horizontal = 16.dp)) {
+                Row(
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 16.dp)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(36.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                            .articleActionCapsule(glassBackdrop)
+                            .padding(3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(color = Color(0xFF40B6F6)),
-                            horizontalArrangement = Arrangement.Start,
+                            modifier = Modifier.padding(5.dp, 7.dp, 10.dp, 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Button(
-                                onClick = {},
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF40B6F6),
-                                    contentColor = Color.Black,
-                                ),
-                                shape = RectangleShape,
-                                contentPadding = PaddingValues(horizontal = 0.dp),
-                            ) {
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Icon(AppIcons.ThumbUp, "赞同")
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(text = cached.voteUpCount.toString())
-                            }
+                            Icon(
+                                AppIcons.ThumbUp,
+                                contentDescription = "赞同",
+                                modifier = Modifier.size(22.dp),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = cached.voteUpCount.toString(),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
                         }
-                        Button(
-                            onClick = {},
-                            contentPadding = PaddingValues(horizontal = 8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            ),
+                        Row(
+                            modifier = Modifier.padding(5.dp, 7.dp, 7.dp, 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(AppIcons.Comment, contentDescription = "评论")
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = "${cached.commentCount}")
+                            Icon(
+                                AppIcons.ThumbDown,
+                                contentDescription = "反对",
+                                modifier = Modifier.size(22.dp),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
                         }
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier
+                            .articleActionCapsule(glassBackdrop)
+                            .padding(3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier.size(36.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                AppIcons.Bookmark,
+                                contentDescription = "收藏",
+                                modifier = Modifier.size(22.dp),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .height(36.dp)
+                                .padding(start = 4.dp, end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                AppIcons.Comment,
+                                contentDescription = "评论",
+                                modifier = Modifier.size(22.dp),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "${cached.commentCount}",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
                 }
             }
         },

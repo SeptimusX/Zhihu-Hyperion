@@ -19,6 +19,8 @@
 
 package com.github.zly2006.zhihu.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +42,8 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.glass.GlassBackdrop
@@ -65,18 +69,27 @@ fun BottomFloatingToolbar(
             .padding(bottom = FloatingToolbarDefaults.ScreenOffset),
         contentAlignment = Alignment.Center,
     ) {
-        if (glassBackdrop == null) {
-            HorizontalFloatingToolbar(expanded = true, content = content)
+        val capsuleModifier = if (glassBackdrop == null) {
+            Modifier
+                .shadow(elevation = 8.dp, shape = CircleShape, clip = false)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                    shape = CircleShape,
+                )
         } else {
-            HorizontalFloatingToolbar(
-                expanded = true,
-                modifier = Modifier.liquidGlass(glassBackdrop, LiquidGlassDefaults.surfaceColor),
-                colors = FloatingToolbarDefaults.standardFloatingToolbarColors(toolbarContainerColor = Color.Transparent),
-                shape = CircleShape,
-                expandedShadowElevation = 0.dp,
-                content = content,
-            )
+            Modifier.liquidGlass(glassBackdrop, LiquidGlassDefaults.surfaceColor)
         }
+        HorizontalFloatingToolbar(
+            expanded = true,
+            modifier = capsuleModifier,
+            colors = FloatingToolbarDefaults.standardFloatingToolbarColors(toolbarContainerColor = Color.Transparent),
+            shape = CircleShape,
+            expandedShadowElevation = 0.dp,
+            content = content,
+        )
     }
 }
 

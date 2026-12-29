@@ -115,7 +115,7 @@ internal fun CapsuleNavigationBar(
                 modifier = Modifier
                     .width(barWidth)
                     .height(CapsuleNavigationHeight)
-                    .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
+                    .shadow(elevation = 8.dp, shape = CircleShape, clip = false)
                     .clip(CircleShape)
                     .background(colors.surfaceContainerHigh)
                     .border(1.dp, colors.outlineVariant.copy(alpha = 0.55f), CircleShape)

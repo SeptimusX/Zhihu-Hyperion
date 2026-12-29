@@ -50,6 +50,10 @@ abstract class BaseCommentViewModel(
     var commentClosedMessage by mutableStateOf<String?>(null)
         private set
 
+    /** 评论区标题使用的总数；接口未给 totals 时退回到当前已加载数量。 */
+    val totalCount: Int
+        get() = (lastPaging?.totals ?: 0).coerceAtLeast(allData.size)
+
     override val isEnd: Boolean
         get() = commentClosedMessage != null || super.isEnd
 

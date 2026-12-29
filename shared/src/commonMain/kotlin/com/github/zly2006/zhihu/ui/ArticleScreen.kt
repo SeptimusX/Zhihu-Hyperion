@@ -56,7 +56,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -65,7 +64,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -94,6 +92,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -145,6 +144,7 @@ import com.github.zly2006.zhihu.ui.article.ArticleFloatingActionBar
 import com.github.zly2006.zhihu.ui.article.ArticleSummarySheet
 import com.github.zly2006.zhihu.ui.article.ArticleVideoAttachmentContent
 import com.github.zly2006.zhihu.ui.article.CachedAnswerPreview
+import com.github.zly2006.zhihu.ui.article.articleActionCapsule
 import com.github.zly2006.zhihu.ui.article.rememberArticleAnswerNavigationState
 import com.github.zly2006.zhihu.ui.article.rememberArticleBottomBarState
 import com.github.zly2006.zhihu.ui.article.rememberArticleTopBarState
@@ -599,7 +599,7 @@ fun ArticleScreen(
     @Composable
     fun MainContent() {
         val scrollBehavior = rememberPreferCollapsedExitUntilCollapsedScrollBehavior()
-        val glassBackdrop = if (liquidGlassEnabled && isLiquidGlassSupported && !useDuo3ArticleActions) {
+        val glassBackdrop = if (liquidGlassEnabled && isLiquidGlassSupported) {
             rememberGlassBackdrop(MaterialTheme.colorScheme.background)
         } else {
             null
@@ -720,18 +720,20 @@ fun ArticleScreen(
                             )
                         } else {
                             // ── duo3：药丸式动画投票与操作区 ────────────────────
+                            val pillShape = RoundedCornerShape(50)
+                            val pillVisualModifier = Modifier.articleActionCapsule(glassBackdrop, pillShape)
                             Row(
                                 modifier = Modifier
                                     .padding(bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 16.dp)
                                     .padding(horizontal = 16.dp)
                                     .fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Row(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(50))
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                        .padding(4.dp),
+                                        .then(pillVisualModifier)
+                                        .padding(3.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     AnimatedVisibility(
@@ -742,32 +744,32 @@ fun ArticleScreen(
                                         )
                                         Row(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(50))
+                                                .clip(pillShape)
                                                 .clickable {
                                                     viewModel.toggleVoteUp(
                                                         environment,
                                                         if (viewModel.voteUpState == VoteUpState.Up) VoteUpState.Neutral else VoteUpState.Up,
                                                     )
-                                                }.padding(6.dp, 8.dp, 12.dp, 8.dp),
+                                                }.padding(5.dp, 7.dp, 10.dp, 7.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Icon(
                                                 icon = if (viewModel.voteUpState == VoteUpState.Up) AppIcons.ThumbUpFilled else AppIcons.ThumbUp,
                                                 contentDescription = "赞同",
                                                 tint = upContentColor,
-                                                modifier = Modifier.size(24.dp),
+                                                modifier = Modifier.size(22.dp),
                                             )
-                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Spacer(modifier = Modifier.width(3.dp))
                                             Text(
                                                 text = viewModel.voteUpCount.toString(),
                                                 color = upContentColor,
-                                                style = MaterialTheme.typography.titleMedium,
+                                                style = MaterialTheme.typography.titleSmall,
                                             )
                                         }
                                     }
 
                                     AnimatedVisibility(visible = viewModel.voteUpState == VoteUpState.Neutral) {
-                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Spacer(modifier = Modifier.width(3.dp))
                                     }
 
                                     AnimatedVisibility(
@@ -778,13 +780,13 @@ fun ArticleScreen(
                                         )
                                         Row(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(50))
+                                                .clip(pillShape)
                                                 .clickable {
                                                     viewModel.toggleVoteUp(
                                                         environment,
                                                         if (viewModel.voteUpState == VoteUpState.Down) VoteUpState.Neutral else VoteUpState.Down,
                                                     )
-                                                }.padding(6.dp, 8.dp, 8.dp, 8.dp),
+                                                }.padding(5.dp, 7.dp, 7.dp, 7.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             AnimatedVisibility(visible = viewModel.voteUpState != VoteUpState.Down) {
@@ -794,17 +796,15 @@ fun ArticleScreen(
                                                 icon = if (viewModel.voteUpState == VoteUpState.Down) AppIcons.ThumbDownFilled else AppIcons.ThumbDown,
                                                 contentDescription = "反对",
                                                 tint = downContentColor,
-                                                modifier = Modifier.size(24.dp),
+                                                modifier = Modifier.size(22.dp),
                                             )
                                             AnimatedVisibility(visible = viewModel.voteUpState == VoteUpState.Down) {
-                                                Row {
-                                                    Text(
-                                                        text = "反对",
-                                                        color = downContentColor,
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                        modifier = Modifier.padding(horizontal = 4.dp),
-                                                    )
-                                                }
+                                                Text(
+                                                    text = "反对",
+                                                    color = downContentColor,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    modifier = Modifier.padding(horizontal = 3.dp),
+                                                )
                                             }
                                         }
                                     }
@@ -812,54 +812,75 @@ fun ArticleScreen(
 
                                 Row(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(50))
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                        .padding(end = 4.dp),
+                                        .then(pillVisualModifier)
+                                        .padding(3.dp),
                                     horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    IconButton(
-                                        onClick = { showCollectionDialog = true },
-                                        colors = IconButtonDefaults.iconButtonColors(
-                                            contentColor = if (viewModel.isFavorited) {
-                                                Color(0xFFF57C00).harmonize(MaterialTheme.colorScheme.primary)
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurface
-                                            },
-                                        ),
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                            .clickable(role = Role.Button) { showCollectionDialog = true },
+                                        contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(
                                             if (viewModel.isFavorited) AppIcons.BookmarkFilled else AppIcons.Bookmark,
                                             contentDescription = "收藏",
+                                            modifier = Modifier.size(22.dp),
+                                            tint = if (viewModel.isFavorited) {
+                                                Color(0xFFF57C00).harmonize(MaterialTheme.colorScheme.primary)
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            },
                                         )
                                     }
 
                                     val ttsState = rememberArticleTtsState()
                                     val toggleArticleSpeech = rememberArticleSpeechToggler()
                                     AnimatedVisibility(visible = ttsState.isSpeaking) {
-                                        IconButton(
-                                            onClick = {
-                                                toggleArticleSpeech("", "")
-                                                userMessages.showMessage("已停止朗读")
-                                            },
-                                            enabled = ttsState !in listOf(TtsState.Error, TtsState.Uninitialized, TtsState.Initializing),
-                                            colors = IconButtonDefaults.iconButtonColors(
-                                                contentColor = Color(0xFF4CAF50).harmonize(MaterialTheme.colorScheme.primary),
-                                            ),
+                                        Box(
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .clip(CircleShape)
+                                                .clickable(
+                                                    enabled = ttsState !in listOf(TtsState.Error, TtsState.Uninitialized, TtsState.Initializing),
+                                                    role = Role.Button,
+                                                ) {
+                                                    toggleArticleSpeech("", "")
+                                                    userMessages.showMessage("已停止朗读")
+                                                },
+                                            contentAlignment = Alignment.Center,
                                         ) {
-                                            Icon(AppIcons.VolumeOff, contentDescription = "停止朗读")
+                                            Icon(
+                                                AppIcons.VolumeOff,
+                                                contentDescription = "停止朗读",
+                                                modifier = Modifier.size(22.dp),
+                                                tint = Color(0xFF4CAF50).harmonize(MaterialTheme.colorScheme.primary),
+                                            )
                                         }
                                     }
 
-                                    TextButton(
-                                        onClick = { showComments = true },
-                                        contentPadding = PaddingValues(start = 8.dp, end = 12.dp),
-                                        colors = ButtonDefaults.textButtonColors(
-                                            contentColor = MaterialTheme.colorScheme.onSurface,
-                                        ),
+                                    Row(
+                                        modifier = Modifier
+                                            .height(36.dp)
+                                            .clip(CircleShape)
+                                            .clickable(role = Role.Button) { showComments = true }
+                                            .padding(start = 4.dp, end = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Icon(AppIcons.Comment, contentDescription = "评论")
+                                        Icon(
+                                            AppIcons.Comment,
+                                            contentDescription = "评论",
+                                            modifier = Modifier.size(22.dp),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                        )
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text(text = "${viewModel.commentCount}", style = MaterialTheme.typography.titleMedium)
+                                        Text(
+                                            text = "${viewModel.commentCount}",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
                                     }
                                 }
                             }

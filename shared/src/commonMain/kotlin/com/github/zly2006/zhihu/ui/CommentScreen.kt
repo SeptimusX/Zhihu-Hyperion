@@ -26,6 +26,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,24 +60,21 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -92,6 +90,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -106,6 +105,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -151,7 +151,6 @@ import com.github.zly2006.zhihu.reading.loadReadingPreferences
 import com.github.zly2006.zhihu.reading.saveReadingPreferences
 import com.github.zly2006.zhihu.theme.PREF_FONT_SIZE
 import com.github.zly2006.zhihu.theme.PREF_LINE_HEIGHT
-import com.github.zly2006.zhihu.ui.components.ActionToggleButton
 import com.github.zly2006.zhihu.ui.components.AppLoadingIndicator
 import com.github.zly2006.zhihu.ui.components.EmptyState
 import com.github.zly2006.zhihu.ui.components.EmptyStateAction
@@ -742,6 +741,7 @@ fun CommentScreen(
                                 commentItem: CommentModel,
                                 modifier: Modifier = Modifier,
                                 allowDelete: Boolean = true,
+                                isChild: Boolean = false,
                                 onChildCommentClick: (CommentModel) -> Unit,
                             ) {
                                 var isLiked by remember { mutableStateOf(commentItem.item.liked) }
@@ -754,6 +754,7 @@ fun CommentScreen(
                                         isLiked = isLiked,
                                         likeCount = likeCount,
                                         isLikeLoading = isLikeLoading,
+                                        isChild = isChild,
                                         toggleLike = {
                                             viewModel.toggleLikeComment(
                                                 commentData = commentItem.item,
@@ -777,12 +778,13 @@ fun CommentScreen(
                                         },
                                     )
 
-                                    // 在根评论区时 子评论
+                                    // 根评论下直接展示部分回复，样式与原版一致：小头像、内容列缩进。
                                     if (activeCommentItem == null && commentItem.item.childCommentCount > 0) {
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(start = 40.dp, top = 8.dp),
+                                                .padding(start = 52.dp, top = 4.dp),
+                                            verticalArrangement = Arrangement.spacedBy(12.dp),
                                         ) {
                                             if (commentItem.item.childComments.isNotEmpty()) {
                                                 commentItem.item.childComments.forEach { childComment ->
@@ -797,6 +799,7 @@ fun CommentScreen(
                                                         modifier = Modifier.testTag("comment_row_${childComment.id}"),
                                                         isLiked = liked,
                                                         likeCount = likeCount,
+                                                        isChild = true,
                                                         toggleLike = {
                                                             viewModel.toggleLikeComment(
                                                                 commentData = childCommentItem.item,
@@ -821,18 +824,17 @@ fun CommentScreen(
                                                     )
                                                 }
                                             }
-                                            FilledTonalButton(
-                                                onClick = { onChildCommentClick(commentItem) },
-                                                modifier = Modifier.testTag("comment_child_button_${commentItem.item.id}"),
-                                                contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                                            ) {
-                                                Icon(
-                                                    AppIcons.Forum,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                                            if (commentItem.item.childCommentCount > commentItem.item.childComments.size) {
+                                                Text(
+                                                    text = "查看全部 ${commentItem.item.childCommentCount} 条回复",
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .clickable { onChildCommentClick(commentItem) }
+                                                        .testTag("comment_child_button_${commentItem.item.id}")
+                                                        .padding(vertical = 4.dp),
                                                 )
-                                                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                                                Text("查看 ${commentItem.item.childCommentCount} 条子评论")
                                             }
                                         }
                                     }
@@ -844,8 +846,8 @@ fun CommentScreen(
                                     .fillMaxSize()
                                     .pageTurnViewportWithGuide(pageTurnTarget)
                                     .testTag(COMMENT_SCREEN_LIST_TAG),
-                                contentPadding = PaddingValues(bottom = 16.dp, start = 16.dp, end = 16.dp, top = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                                contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp, start = 16.dp, end = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(20.dp),
                             ) {
                                 if (activeCommentItem != null) {
                                     item(
@@ -862,7 +864,6 @@ fun CommentScreen(
                                             ),
                                         ) {
                                             Comment(activeCommentItem, allowDelete = false) { }
-                                            HorizontalDivider()
                                             if (viewModel.allData.isEmpty()) {
                                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                                     Text(
@@ -876,78 +877,55 @@ fun CommentScreen(
                                 } else {
                                     item("sorting") {
                                         Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .layout { measurable, constraints ->
-                                                    val contentHeight = 32.dp.roundToPx()
-                                                    val placeable = measurable.measure(
-                                                        constraints.copy(
-                                                            minHeight = contentHeight,
-                                                            maxHeight = contentHeight,
-                                                        ),
-                                                    )
-                                                    layout(placeable.width, 24.dp.roundToPx()) {
-                                                        placeable.placeRelative(0, 0)
-                                                    }
-                                                },
+                                            modifier = Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.End,
                                         ) {
-                                            SuggestionChip(
-                                                modifier = Modifier.testTag(COMMENT_SORT_SCORE_TAG),
-                                                label = {
-                                                    Text(
-                                                        "最热",
-                                                        color = if (viewModel.sortOrder == CommentSortOrder.SCORE) {
-                                                            MaterialTheme.colorScheme.primary
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                                        },
-                                                        fontWeight = if (viewModel.sortOrder == CommentSortOrder.SCORE) {
-                                                            FontWeight.SemiBold
-                                                        } else {
-                                                            FontWeight.Normal
-                                                        },
-                                                    )
-                                                },
-                                                onClick = {
-                                                    viewModel.changeSortOrder(CommentSortOrder.SCORE, paginationEnvironment)
-                                                    saveReadingPreferences(
-                                                        readingSettings,
-                                                        loadReadingPreferences(readingSettings).copy(
-                                                            commentOrder = ReadingCommentOrder.Score,
-                                                        ),
-                                                    )
-                                                },
+                                            Text(
+                                                text = "评论 ${viewModel.totalCount}",
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontSize = 16.sp,
+                                                    lineHeight = 22.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface,
                                             )
-                                            Spacer(Modifier.width(12.dp))
-                                            SuggestionChip(
-                                                modifier = Modifier.testTag(COMMENT_SORT_TIME_TAG),
-                                                label = {
-                                                    Text(
-                                                        "最新",
-                                                        color = if (viewModel.sortOrder == CommentSortOrder.TIME) {
-                                                            MaterialTheme.colorScheme.primary
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                                        },
-                                                        fontWeight = if (viewModel.sortOrder == CommentSortOrder.TIME) {
-                                                            FontWeight.SemiBold
-                                                        } else {
-                                                            FontWeight.Normal
-                                                        },
-                                                    )
-                                                },
-                                                onClick = {
-                                                    viewModel.changeSortOrder(CommentSortOrder.TIME, paginationEnvironment)
-                                                    saveReadingPreferences(
-                                                        readingSettings,
-                                                        loadReadingPreferences(readingSettings).copy(
-                                                            commentOrder = ReadingCommentOrder.Time,
-                                                        ),
-                                                    )
-                                                },
-                                            )
+                                            Spacer(Modifier.weight(1f))
+                                            Row(
+                                                modifier = Modifier
+                                                    .clip(CircleShape)
+                                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                                    .padding(2.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                CommentSortSegment(
+                                                    label = "默认",
+                                                    selected = viewModel.sortOrder == CommentSortOrder.SCORE,
+                                                    testTag = COMMENT_SORT_SCORE_TAG,
+                                                    onClick = {
+                                                        viewModel.changeSortOrder(CommentSortOrder.SCORE, paginationEnvironment)
+                                                        saveReadingPreferences(
+                                                            readingSettings,
+                                                            loadReadingPreferences(readingSettings).copy(
+                                                                commentOrder = ReadingCommentOrder.Score,
+                                                            ),
+                                                        )
+                                                    },
+                                                )
+                                                CommentSortSegment(
+                                                    label = "最新",
+                                                    selected = viewModel.sortOrder == CommentSortOrder.TIME,
+                                                    testTag = COMMENT_SORT_TIME_TAG,
+                                                    onClick = {
+                                                        viewModel.changeSortOrder(CommentSortOrder.TIME, paginationEnvironment)
+                                                        saveReadingPreferences(
+                                                            readingSettings,
+                                                            loadReadingPreferences(readingSettings).copy(
+                                                                commentOrder = ReadingCommentOrder.Time,
+                                                            ),
+                                                        )
+                                                    },
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -972,14 +950,18 @@ fun CommentScreen(
                                     ) {
                                         Comment(
                                             commentItem,
-                                            modifier = Modifier.animateItem(
-                                                fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                                fadeOutSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                                placementSpec = spring(
-                                                    stiffness = Spring.StiffnessMediumLow,
-                                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            modifier = Modifier
+                                                .animateItem(
+                                                    fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                                    fadeOutSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                                    placementSpec = spring(
+                                                        stiffness = Spring.StiffnessMediumLow,
+                                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                    ),
+                                                ).then(
+                                                    if (activeCommentItem != null) Modifier.padding(start = 52.dp) else Modifier,
                                                 ),
-                                            ),
+                                            isChild = activeCommentItem != null,
                                         ) { _ ->
                                             if (activeCommentItem == null) {
                                                 if (commentItem.clickTarget != null) {
@@ -1021,6 +1003,10 @@ fun CommentScreen(
                     color = commentBackgroundColor,
                 ) {
                     Column {
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                        )
                         // 回复目标提示栏。
                         AnimatedVisibility(
                             visible = replyToComment != null,
@@ -1069,9 +1055,52 @@ fun CommentScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.Bottom,
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            val inputTextStyle = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = 16.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            BasicTextField(
+                                value = commentFieldValue,
+                                onValueChange = {
+                                    commentFieldValue = it
+                                    onCommentInputChange(it.text)
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 44.dp, max = 140.dp)
+                                    .focusRequester(commentInputFocusRequester)
+                                    .onFocusChanged {
+                                        isCommentInputFocused = it.isFocused
+                                        if (it.isFocused) showEmojiPicker = false
+                                    }.testTag(COMMENT_INPUT_TAG),
+                                textStyle = inputTextStyle,
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                decorationBox = { inner ->
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                                        contentAlignment = Alignment.CenterStart,
+                                    ) {
+                                        if (commentFieldValue.text.isEmpty()) {
+                                            Text(
+                                                if (replyToComment != null) {
+                                                    "回复 ${replyToComment?.item?.author?.name}"
+                                                } else {
+                                                    "理性发言，友善互动"
+                                                },
+                                                style = inputTextStyle,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        inner()
+                                    }
+                                },
+                            )
+
                             IconButton(
                                 onClick = {
                                     if (showEmojiPicker) {
@@ -1085,7 +1114,7 @@ fun CommentScreen(
                                     }
                                 },
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(40.dp)
                                     .testTag(COMMENT_EMOJI_BUTTON_TAG),
                             ) {
                                 Icon(
@@ -1099,6 +1128,7 @@ fun CommentScreen(
                                     } else {
                                         "选择表情"
                                     },
+                                    modifier = Modifier.size(22.dp),
                                     tint = if (showEmojiPicker) {
                                         MaterialTheme.colorScheme.primary
                                     } else {
@@ -1107,59 +1137,26 @@ fun CommentScreen(
                                 )
                             }
 
-                            val inputTextStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
-                            BasicTextField(
-                                value = commentFieldValue,
-                                onValueChange = {
-                                    commentFieldValue = it
-                                    onCommentInputChange(it.text)
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp, max = 140.dp)
-                                    .focusRequester(commentInputFocusRequester)
-                                    .onFocusChanged {
-                                        isCommentInputFocused = it.isFocused
-                                        if (it.isFocused) showEmojiPicker = false
-                                    }.testTag(COMMENT_INPUT_TAG),
-                                textStyle = inputTextStyle,
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                decorationBox = { inner ->
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(24.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                                        contentAlignment = Alignment.CenterStart,
-                                    ) {
-                                        if (commentFieldValue.text.isEmpty()) {
-                                            Text(
-                                                if (replyToComment != null) {
-                                                    "回复 ${replyToComment?.item?.author?.name}..."
-                                                } else {
-                                                    "写下你的评论..."
-                                                },
-                                                style = inputTextStyle,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                        inner()
-                                    }
-                                },
-                            )
-
-                            Spacer(modifier = Modifier.width(8.dp))
-                            FilledIconButton(
+                            TextButton(
                                 onClick = { submitComment() },
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .testTag(COMMENT_SEND_BUTTON_TAG),
+                                modifier = Modifier.testTag(COMMENT_SEND_BUTTON_TAG),
                                 enabled = !isSending && commentFieldValue.text.isNotBlank(),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                colors = ButtonDefaults.textButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.primary,
+                                    disabledContentColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                ),
                             ) {
                                 if (isSending) {
-                                    AppLoadingIndicator(modifier = Modifier.size(28.dp))
+                                    AppLoadingIndicator(modifier = Modifier.size(18.dp))
                                 } else {
-                                    Icon(AppIcons.Send, contentDescription = "发送评论")
+                                    Text(
+                                        text = "发布",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Medium,
+                                        ),
+                                    )
                                 }
                             }
                         }
@@ -1251,6 +1248,7 @@ private fun CommentItem(
     isLiked: Boolean = false,
     likeCount: Int = 0,
     isLikeLoading: Boolean = false,
+    isChild: Boolean = false,
     toggleLike: () -> Unit = {},
     onChildCommentClick: (CommentModel) -> Unit,
     onImageMenuAction: ((CommentImageMenuAction, String) -> Unit)? = null,
@@ -1265,74 +1263,133 @@ private fun CommentItem(
             urlToken = commentData.author.urlToken,
         )
     var showMoreMenu by remember(commentData.id) { mutableStateOf(false) }
+    val avatarSize = if (isChild) 28.dp else 40.dp
+    val avatarSpacing = if (isChild) 10.dp else 12.dp
+    val actionButtonSize = 32.dp
+    val actionIconSize = 18.dp
+    val idleActionTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    // 一级评论与回复统一使用回复评论的字号。
+    val nameStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
 
     Column(modifier = modifier.fillMaxWidth()) {
-        // 作者信息
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-        ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
             // 头像
             AsyncImage(
                 model = commentData.author.avatarUrl,
                 contentDescription = "头像",
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(avatarSize)
                     .clip(CircleShape)
                     .clickable { navigator.onNavigate(authorPerson) },
                 contentScale = ContentScale.Crop,
             )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(
-                verticalArrangement = Arrangement.Top,
-                modifier = Modifier,
-            ) {
+            Spacer(modifier = Modifier.width(avatarSpacing))
+            Column(modifier = Modifier.weight(1f)) {
+                // 作者名、认证标签、回复关系和更多操作。
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // 作者名
-                    Text(
-                        text = commentData.author.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier
-                            .testTag("comment_author_${commentData.id}")
-                            .clickable { navigator.onNavigate(authorPerson) },
-                    )
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = commentData.author.name,
+                            style = nameStyle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .testTag("comment_author_${commentData.id}")
+                                .clickable { navigator.onNavigate(authorPerson) },
+                        )
 
-                    val authorTag = comment.item.authorTag
-                        .firstOrNull()
-                        ?.get("text")
-                        ?.jsonPrimitive
-                        ?.contentOrNull
+                        val authorTag = comment.item.authorTag
+                            .firstOrNull()
+                            ?.get("text")
+                            ?.jsonPrimitive
+                            ?.contentOrNull
 
-                    if (authorTag != null) {
-                        Spacer(modifier = Modifier.width(4.dp))
-                        AuthorTag(authorTag)
+                        if (authorTag != null) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            AuthorTag(authorTag)
+                        }
+
+                        val replyToAuthor = commentData.replyToAuthor
+                        if (replyToAuthor != null) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                "回复",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = replyToAuthor.name,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f, fill = false)
+                                    .testTag("comment_reply_to_author_${commentData.id}")
+                                    .clickable {
+                                        navigator.onNavigate(
+                                            Person(
+                                                id = replyToAuthor.id,
+                                                name = replyToAuthor.name,
+                                                urlToken = replyToAuthor.urlToken,
+                                            ),
+                                        )
+                                    },
+                            )
+                        }
                     }
 
-                    val replyToAuthor = commentData.replyToAuthor
-                    if (replyToAuthor != null) {
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            "回复",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = replyToAuthor.name,
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier
-                                .testTag("comment_reply_to_author_${commentData.id}")
-                                .clickable {
-                                    navigator.onNavigate(
-                                        Person(
-                                            id = replyToAuthor.id,
-                                            name = replyToAuthor.name,
-                                            urlToken = replyToAuthor.urlToken,
-                                        ),
-                                    )
-                                },
-                        )
+                    if (onDelete != null) {
+                        Box {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button) { showMoreMenu = true }
+                                    .testTag("comment_more_button_${commentData.id}"),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    AppIcons.MoreVert,
+                                    contentDescription = "更多操作",
+                                    modifier = Modifier.size(22.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showMoreMenu,
+                                onDismissRequest = { showMoreMenu = false },
+                            ) {
+                                DropdownMenuItem(
+                                    modifier = Modifier.testTag("comment_delete_menu_item_${commentData.id}"),
+                                    text = { Text("删除", color = MaterialTheme.colorScheme.error) },
+                                    leadingIcon = {
+                                        Icon(
+                                            AppIcons.Delete,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        onDelete()
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -1364,17 +1421,19 @@ private fun CommentItem(
                 // 创建inlineContent映射
                 val inlineContent = rememberCommentEmojiInlineContent(emojisUsed)
 
-                Column {
+                Column(modifier = Modifier.padding(top = 2.dp)) {
                     val settings = koinInject<SettingsStore>()
                     val fontSizePercent = remember { settings.getInt(PREF_FONT_SIZE, 100) }
                     val lineHeightPercent = remember { settings.getInt(PREF_LINE_HEIGHT, 160) }
+                    val baseFontSize = 15.sp
                     SelectionContainer(
                         modifier = Modifier.commentSelectionWorkaround(),
                     ) {
                         Text(
                             text = string,
-                            fontSize = 16.sp * fontSizePercent / 100,
-                            lineHeight = 16.sp * fontSizePercent / 100 * lineHeightPercent / 100,
+                            fontSize = baseFontSize * fontSizePercent / 100,
+                            lineHeight = baseFontSize * fontSizePercent / 100 * lineHeightPercent / 100,
+                            color = MaterialTheme.colorScheme.onSurface,
                             inlineContent = inlineContent,
                         )
                     }
@@ -1402,94 +1461,76 @@ private fun CommentItem(
                         )
                     }
                 }
-            }
-        }
 
-        // 底部信息栏：时间与 IP 属地在左，回复、点赞和更多操作在右。
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 52.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val formattedTime = remember(commentData.createdTime) {
-                formatCommentTime(commentData.createdTime)
-            }
-            val ipInfo = comment.item.commentTag
-                .firstOrNull {
-                    it.type == "ip_info"
-                }?.text
-            Text(
-                text = listOfNotNull(formattedTime, ipInfo).joinToString(" · "),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-
-            TextButton(
-                onClick = { onChildCommentClick(comment) },
-                modifier = Modifier.testTag("comment_reply_button_${commentData.id}"),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
-            ) {
-                Icon(AppIcons.Comment, contentDescription = "回复", modifier = Modifier.size(ButtonDefaults.IconSize))
-                if (comment.item.childCommentCount > 0) {
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                // 底部信息栏：时间与 IP 属地在左，回复和点赞在右。
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val formattedTime = remember(commentData.createdTime) {
+                        formatCommentTime(commentData.createdTime)
+                    }
+                    val ipInfo = comment.item.commentTag
+                        .firstOrNull {
+                            it.type == "ip_info"
+                        }?.text
                     Text(
-                        text = comment.item.childCommentCount.toString(),
-                        modifier = Modifier.testTag("comment_reply_count_${commentData.id}"),
+                        text = listOfNotNull(formattedTime, ipInfo).joinToString(" · "),
+                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
-                }
-            }
 
-            ActionToggleButton(
-                checked = isLiked,
-                onCheckedChange = { toggleLike() },
-                icon = {
-                    Icon(
-                        if (isLiked) AppIcons.ThumbUpFilled else AppIcons.ThumbUp,
-                        contentDescription = "点赞",
-                        modifier = Modifier.size(ButtonDefaults.IconSize),
-                    )
-                },
-                label = likeCount.toString(),
-                enabled = !isLikeLoading,
-                modifier = Modifier.testTag("comment_like_button_${commentData.id}"),
-            )
-
-            if (onDelete != null) {
-                Box {
-                    IconButton(
-                        onClick = { showMoreMenu = true },
-                        modifier = Modifier.testTag("comment_more_button_${commentData.id}"),
+                    Box(
+                        modifier = Modifier
+                            .size(actionButtonSize)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) { onChildCommentClick(comment) }
+                            .testTag("comment_reply_button_${commentData.id}"),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            AppIcons.MoreVert,
-                            contentDescription = "更多操作",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            AppIcons.Comment,
+                            contentDescription = "回复",
+                            modifier = Modifier.size(actionIconSize),
+                            tint = idleActionTint,
                         )
                     }
-                    DropdownMenu(
-                        expanded = showMoreMenu,
-                        onDismissRequest = { showMoreMenu = false },
+
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .toggleable(
+                                value = isLiked,
+                                enabled = !isLikeLoading,
+                                role = Role.Checkbox,
+                                onValueChange = { toggleLike() },
+                            ).testTag("comment_like_button_${commentData.id}")
+                            .padding(horizontal = 5.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        DropdownMenuItem(
-                            modifier = Modifier.testTag("comment_delete_menu_item_${commentData.id}"),
-                            text = { Text("删除", color = MaterialTheme.colorScheme.error) },
-                            leadingIcon = {
-                                Icon(
-                                    AppIcons.Delete,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                onDelete()
-                            },
+                        Icon(
+                            if (isLiked) AppIcons.ThumbUpFilled else AppIcons.ThumbUp,
+                            contentDescription = if (isLiked) "取消点赞" else "点赞",
+                            modifier = Modifier.size(actionIconSize),
+                            tint = if (isLiked) MaterialTheme.colorScheme.primary else idleActionTint,
                         )
+                        if (likeCount > 0) {
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = likeCount.toString(),
+                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+                                color = if (isLiked) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -1502,14 +1543,11 @@ private fun formatCommentTime(createdTimeSeconds: Long): String {
     val dateTime = Instant.fromEpochSeconds(createdTimeSeconds).toLocalDateTime(zone)
     val now = Clock.System.now().toLocalDateTime(zone)
     return when {
-        dateTime.date == now.date -> dateTime.formatHms()
-        dateTime.year == now.year -> "${dateTime.month.number.twoDigitString()}-${dateTime.day.twoDigitString()} ${dateTime.formatHms()}"
-        else -> "${dateTime.year}-${dateTime.month.number.twoDigitString()}-${dateTime.day.twoDigitString()} ${dateTime.formatHms()}"
+        dateTime.date == now.date -> "${dateTime.hour.twoDigitString()}:${dateTime.minute.twoDigitString()}"
+        dateTime.year == now.year -> "${dateTime.month.number.twoDigitString()}-${dateTime.day.twoDigitString()}"
+        else -> "${dateTime.year}-${dateTime.month.number.twoDigitString()}-${dateTime.day.twoDigitString()}"
     }
 }
-
-private fun LocalDateTime.formatHms(): String =
-    "${hour.twoDigitString()}:${minute.twoDigitString()}:${second.twoDigitString()}"
 
 private fun AnnotatedString.Builder.processTextWithEmoji(
     text: String,
@@ -1609,15 +1647,58 @@ fun AnnotatedString.Builder.dfsSimple(
 }
 
 @Composable
+private fun CommentSortSegment(
+    label: String,
+    selected: Boolean,
+    testTag: String,
+    onClick: () -> Unit,
+) {
+    val shape = CircleShape
+    Box(
+        modifier = Modifier
+            .then(
+                if (selected) {
+                    Modifier.shadow(elevation = 1.dp, shape = shape, clip = false)
+                } else {
+                    Modifier
+                },
+            ).clip(shape)
+            .background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .testTag(testTag)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 14.sp,
+                fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            ),
+            color = if (selected) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+    }
+}
+
+@Composable
 private fun AuthorTag(authorTag: String) {
     Surface(
-        shape = MaterialTheme.shapes.extraSmall,
-        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = RoundedCornerShape(4.dp),
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Text(
             text = authorTag,
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
+            ),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
         )
     }
 }

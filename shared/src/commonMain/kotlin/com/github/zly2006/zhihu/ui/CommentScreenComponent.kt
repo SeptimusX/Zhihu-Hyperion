@@ -18,12 +18,18 @@
 
 package com.github.zly2006.zhihu.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
@@ -39,10 +45,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.zly2006.zhihu.data.DataHolder
@@ -54,7 +60,6 @@ import com.github.zly2006.zhihu.navigation.CommentHolder
 import com.github.zly2006.zhihu.navigation.NavDestination
 import com.github.zly2006.zhihu.navigation.Pin
 import com.github.zly2006.zhihu.platform.SettingsStore
-import com.github.zly2006.zhihu.theme.Typography
 import com.github.zly2006.zhihu.ui.components.MyModalBottomSheet
 import com.github.zly2006.zhihu.viewmodel.CommentItem
 import kotlinx.serialization.decodeFromString
@@ -114,19 +119,40 @@ fun CommentScreenComponent(
     }
 
     @Composable
-    fun DragHandleTitle(text: String) {
-        Column {
-            Spacer(modifier = Modifier.height(16.dp))
+    fun CommentSheetHeader(title: String, onClose: () -> Unit) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp, bottom = 4.dp)
+                .height(48.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
-                text,
-                style = Typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Bold,
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 20.sp,
+                    lineHeight = 28.sp,
                 ),
-                textAlign = TextAlign.Center,
-                fontSize = 18.sp,
-                lineHeight = 26.sp,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            FilledIconButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 16.dp)
+                    .size(36.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            ) {
+                Icon(
+                    AppIcons.Close,
+                    contentDescription = "关闭",
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 
@@ -156,7 +182,7 @@ fun CommentScreenComponent(
                 shouldDismissOnBackPress = true,
                 shouldDismissOnClickOutside = true,
             ),
-            dragHandle = { DragHandleTitle("评论") },
+            dragHandle = { CommentSheetHeader("全部评论", onClose = ::dismissRootComments) },
             usePlatformWindow = content !is Article,
         ) {
             CommentScreen(
@@ -197,7 +223,16 @@ fun CommentScreenComponent(
                 shouldDismissOnBackPress = true,
                 shouldDismissOnClickOutside = true,
             ),
-            dragHandle = { DragHandleTitle("回复") },
+            dragHandle = {
+                CommentSheetHeader(
+                    title = "回复",
+                    onClose = {
+                        pendingChildComment = null
+                        activeChildComment = null
+                        childListResetToken += 1
+                    },
+                )
+            },
             usePlatformWindow = childTarget.article !is Article,
         ) {
             CommentScreen(
